@@ -184,7 +184,14 @@ function renderSavingsLab(analysis) {
   ]);
 }
 
+function isShortSnapshot(analysis) {
+  return analysis?.validRows <= 3;
+}
+
 export function buildShareText(analysis) {
+  if (isShortSnapshot(analysis)) {
+    return 'Mud Buddy summarized a short snapshot of my water use. More billing history is needed to look for patterns. Runs locally in the browser. Not affiliated with EBMUD.';
+  }
   if (analysis?.shareCard?.shareText) return analysis.shareCard.shareText;
   return 'Mud Buddy helped me turn EBMUD usage data into a private water-saving checklist. Runs locally in the browser. Not affiliated with EBMUD.';
 }
@@ -382,7 +389,12 @@ function renderReportHeader(sourceLabel) {
 }
 
 function renderStartHere(analysis) {
-  const topInsight = analysis.insights[0];
+  const snapshot = isShortSnapshot(analysis);
+  const topInsight = snapshot ? {
+    icon: 'query_stats',
+    title: 'This is a short snapshot.',
+    text: 'You can see how much water you used in these periods. Add more billing history to look for trends and seasonal patterns.'
+  } : analysis.insights[0];
   return el('article', { class: 'browser-summary-card', 'data-testid': 'browser-summary' }, [
     iconGlyph(topInsight.icon),
     el('div', {}, [
@@ -390,20 +402,25 @@ function renderStartHere(analysis) {
       el('h3', { text: topInsight.title }),
       el('p', { text: topInsight.text }),
       el('p', { class: 'report-caution', text: 'Treat this like a smart first pass: useful pattern clues, not an official EBMUD finding.' }),
-      renderExpertNotes(analysis)
+      snapshot ? null : renderExpertNotes(analysis)
     ])
   ]);
 }
 
 function renderKeyNumbers(analysis) {
+  const dailyUse = isShortSnapshot(analysis) ? [
+    stat('Average of the periods shown', `${analysis.avgGpd} GPD`, 'kpi-observed-average', true)
+  ] : [
+    stat('Normal daily use estimate', `${analysis.baselineGpd} GPD`, 'kpi-baseline', true),
+    stat('Outdoor watering clue', `${analysis.seasonalLift} GPD`, 'kpi-seasonal-lift', true)
+  ];
   return el('section', { class: 'key-numbers-card' }, [
     el('div', { class: 'section-title-row' }, [
       el('h3', { text: 'Key numbers' }),
       el('p', { text: 'GPD means gallons per day.' })
     ]),
     el('div', { class: 'primary-kpis', 'data-testid': 'primary-kpis' }, [
-      stat('Normal daily use estimate', `${analysis.baselineGpd} GPD`, 'kpi-baseline', true),
-      stat('Outdoor watering clue', `${analysis.seasonalLift} GPD`, 'kpi-seasonal-lift', true),
+      ...dailyUse,
       stat('Highest-use period', `${analysis.peakPeriod.label} (${analysis.peakPeriod.gpd} GPD)`, 'kpi-peak', true)
     ]),
     el('div', { class: 'data-quality-card' }, [
@@ -431,6 +448,9 @@ function renderCharts(analysis) {
 }
 
 function reportSections(analysis) {
+  if (isShortSnapshot(analysis)) {
+    return [renderStartHere(analysis), renderKeyNumbers(analysis), renderCsvNotes(analysis), renderOfficialNextSteps()];
+  }
   return [
     renderStartHere(analysis),
     renderActionBrief(analysis),
