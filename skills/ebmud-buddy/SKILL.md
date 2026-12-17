@@ -57,7 +57,9 @@ report pattern clues: normal use, seasonal pattern, peak, what changed, first
 checks. Educate and entertain; never shame, never diagnose. Manual meters get
 new data about every two months; smart meters (Hourly tab) can check monthly.
 This skill folder is the canonical copy of the Mud Buddy agent instructions;
-agent-specific mirrors should point here.
+agent-specific mirrors should point here. A 30 second plain-words explainer of
+the same flow, for humans, lives at
+`../../docs/media/mud-buddy-explainer-30s.mp4`.
 
 ## Interpretation Defaults
 
