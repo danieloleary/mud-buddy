@@ -105,7 +105,7 @@ function nextChecksFor(analysis) {
   } else {
     checks.push('Compare the highest-use period with weather, guests, laundry, showers, and any yard or controller changes.');
   }
-  if (analysis.baselineChange >= 30) {
+  if (analysis.baselineRising && analysis.baselineChange >= 30) {
     checks.push('Run a toilet dye test and a meter-stillness check before assuming the increase is only lifestyle or irrigation.');
   } else if (analysis.baselineChange <= -25) {
     checks.push('Write down what changed: fixture repairs, controller settings, travel, landscaping, or conservation habits.');
@@ -239,7 +239,7 @@ function renderWeekendChecklist() {
 }
 
 function renderFixtureWorksheet(analysis) {
-  const intro = analysis.baselineChange >= 30
+  const intro = analysis.baselineRising && analysis.baselineChange >= 30
     ? 'Your baseline drifted upward, so start with the toilet dye test. That pattern is worth checking before assuming the change is only lifestyle or irrigation.'
     : 'Work top to bottom when you have 20 minutes. Each step is a pattern worth checking, not a diagnosis.';
   const items = [

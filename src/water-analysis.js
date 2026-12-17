@@ -52,13 +52,17 @@ function seasonAverage(rows, season) {
   return avg(rows.filter((row) => row.season === season).map((row) => row.gpd));
 }
 
+function isCoolerPeriod(row) {
+  return row.season === 'Winter' || row.season === 'Spring';
+}
+
 export function estimateBaseline(rows) {
   const recentYear = Math.max(...rows.map((row) => row.year));
   let candidates = rows
-    .filter((row) => row.year >= recentYear - 1 && ['Winter', 'Spring'].includes(row.season))
+    .filter((row) => row.year >= recentYear - 1 && isCoolerPeriod(row))
     .map((row) => row.gpd);
   if (candidates.length < 3) {
-    candidates = rows.filter((row) => ['Winter', 'Spring'].includes(row.season)).map((row) => row.gpd);
+    candidates = rows.filter(isCoolerPeriod).map((row) => row.gpd);
   }
   return roundHalfEven(candidates.length ? avg(candidates) : avg(rows.map((row) => row.gpd)));
 }
@@ -72,7 +76,7 @@ function computeWaterMetrics(rows, invalidRows) {
   const gpdStdDev = stddev(gpdValues);
   const gpdRange = Math.max(...gpdValues) - Math.min(...gpdValues);
   const peak = rows.reduce((best, row) => (row.gpd > best.gpd ? row : best), rows[0]);
-  const winterSpring = avg(rows.filter((row) => ['Winter', 'Spring'].includes(row.season)).map((row) => row.gpd));
+  const winterSpring = avg(rows.filter(isCoolerPeriod).map((row) => row.gpd));
   const summerFall = avg(rows.filter((row) => ['Summer', 'Fall'].includes(row.season)).map((row) => row.gpd));
   const seasonalLift = Math.max(0, Math.round(summerFall - winterSpring));
   const seasonalLiftPct = winterSpring > 0 ? seasonalLift / winterSpring : 0;
@@ -89,9 +93,6 @@ function computeWaterMetrics(rows, invalidRows) {
   const estimatedReadDays = Number.isFinite(peak.days) && peak.days > 0 ? peak.days : 30;
   const peakExcessGallons = gallonsForDays(Math.max(0, peakDelta), estimatedReadDays);
   const outdoorOpportunityGallons = gallonsForDays(seasonalLift * 0.25, 150);
-  const baselineOpportunityGallons = gallonsPerDayToYear(Math.max(0, baselineChange) * 0.25);
-  const totalOpportunityGallons = outdoorOpportunityGallons + baselineOpportunityGallons + Math.round(peakExcessGallons * 0.15);
-  const ccfOpportunity = round(totalOpportunityGallons / GAL_PER_CCF, 1);
   const dataQualityNote = `${rows.length} usable billing period${rows.length === 1 ? '' : 's'}; ${invalidRows.length} skipped row${invalidRows.length === 1 ? '' : 's'}.`;
 
   return {
@@ -118,18 +119,28 @@ function computeWaterMetrics(rows, invalidRows) {
     estimatedReadDays,
     peakExcessGallons,
     outdoorOpportunityGallons,
-    baselineOpportunityGallons,
-    totalOpportunityGallons,
-    ccfOpportunity,
     dataQualityNote
   };
 }
 
 function detectWaterPatterns(metrics, rows) {
+  const { firstThird, lastThird, baselineChange, baselineChangePct } = metrics;
+  const irrigationLikely = metrics.seasonalLift >= 45 || (metrics.peakSeasonOutdoor && metrics.peakDelta >= 75 && metrics.seasonalLiftPct >= 0.18);
+  const useRising = baselineChange >= 30 || baselineChangePct >= 0.18;
+  const earlierCoolGpd = firstThird.filter(isCoolerPeriod).map((row) => row.gpd);
+  const earlierCoolAverage = avg(earlierCoolGpd);
+  const laterCoolAverage = avg(lastThird.filter(isCoolerPeriod).map((row) => row.gpd));
+  const coolerDifference = Math.abs(laterCoolAverage - earlierCoolAverage);
+  // Check cooler use only when both windows cover the same mix of seasons.
+  const comparableSeasons = earlierCoolGpd.length >= 2 && earlierCoolGpd.length < firstThird.length
+    && firstThird.every((row, index) => row.season === lastThird[index].season);
+  const warmerSeasonIncrease = irrigationLikely && useRising && comparableSeasons
+    && coolerDifference < Math.min(30, baselineChange) && coolerDifference <= earlierCoolAverage * 0.18;
   return {
-    irrigationLikely: metrics.seasonalLift >= 45 || (metrics.peakSeasonOutdoor && metrics.peakDelta >= 75 && metrics.seasonalLiftPct >= 0.18),
-    baselineRising: metrics.baselineChange >= 30 || metrics.baselineChangePct >= 0.18,
-    baselineDropping: metrics.baselineChange <= -25 || metrics.baselineChangePct <= -0.15,
+    irrigationLikely,
+    warmerSeasonIncrease,
+    baselineRising: useRising && !warmerSeasonIncrease,
+    baselineDropping: baselineChange <= -25 || baselineChangePct <= -0.15,
     erraticPattern: rows.length >= 8 && metrics.gpdStdDev >= Math.max(55, metrics.avgGpd * 0.24) && metrics.gpdRange >= 120,
     flatlinePattern: rows.length >= 8 && metrics.gpdStdDev <= Math.max(8, metrics.avgGpd * 0.045)
   };
@@ -153,18 +164,19 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
     hasPartialData,
     peakExcessGallons,
     outdoorOpportunityGallons,
-    baselineOpportunityGallons,
-    totalOpportunityGallons,
-    ccfOpportunity,
     dataQualityNote
   } = metrics;
   const {
     irrigationLikely,
+    warmerSeasonIncrease,
     baselineRising,
     baselineDropping,
     erraticPattern,
     flatlinePattern
   } = patterns;
+  const baselineOpportunityGallons = warmerSeasonIncrease ? 0 : gallonsPerDayToYear(Math.max(0, baselineChange) * 0.25);
+  const totalOpportunityGallons = outdoorOpportunityGallons + baselineOpportunityGallons + Math.round(peakExcessGallons * 0.15);
+  const ccfOpportunity = round(totalOpportunityGallons / GAL_PER_CCF, 1);
 
   const insights = [];
   const addInsight = (insight) => insights.push(insight);
@@ -199,6 +211,13 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       priority: 95 + Math.min(20, Math.abs(baselineChange) / 8),
       title: 'Normal daily use is rising.',
       text: `Later periods average about ${Math.round(Math.abs(baselineChange))} GPD higher than earlier periods. Slow creep is where tiny villains hide: a toilet flapper, an irrigation valve, a new routine, or one zone quietly doing overtime.`
+    });
+  } else if (warmerSeasonIncrease) {
+    insights.push({
+      icon: 'query_stats',
+      priority: 90,
+      title: 'Recent warmer-season use is higher.',
+      text: 'Cooler-season use stayed close to earlier levels. Compare the timing of the warmer-period increase with changes at home or outdoors.'
     });
   } else if (baselineDropping) {
     insights.push({
@@ -271,7 +290,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
         : 'Summer/fall does not sit above winter/spring in this usage file.'
     },
     {
-      label: 'Normal-use drift',
+      label: 'Earlier vs. later use',
       value: Math.abs(baselineChange) >= 10
         ? `Later periods are ${signedGpd(baselineChange)} versus earlier periods.`
         : 'Earlier and later periods are close enough to look steady.'
@@ -283,7 +302,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   ];
 
   const dataStory = irrigationLikely
-    ? `If this were a backyard science experiment, the hypothesis is simple: outdoor watering is adding roughly ${seasonalLift} gallons per day above the cooler-season baseline. The fastest test is not a spreadsheet. It is walking every irrigation zone and looking for the wet, weird, or wasteful stuff.`
+    ? `Warmer periods averaged ${seasonalLift} gallons per day above winter and spring. Compare that timing with outdoor watering, pool fills, or changes in who was home.`
     : baselineRising
       ? `The story is less "big summer spike" and more "small daily creep." That is useful, because small daily creep is often testable with a dye tab, a quiet meter check, and a look at fixtures or valves.`
       : `The story is not screaming one obvious culprit. That is still useful: compare the peak period with real-life events, then do the cheap checks before buying hardware or changing everything.`;
@@ -405,6 +424,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
     },
     peerComparison: peerRatio === null ? 'not enough benchmark data in this usage file' : `${Math.round(peerRatio * 100)}% of the average-household benchmark in this usage file`,
     baselineChange: Math.round(baselineChange),
+    baselineRising,
     confidence,
     evidencePoints,
     dataStory,
