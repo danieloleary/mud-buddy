@@ -18,6 +18,12 @@ Mud Buddy explains your usage file. EBMUD handles official account, billing, eme
 
 Mud Buddy's normal-use, outdoor-watering, and benchmark labels are heuristic pattern clues. They are not official classifications, leak diagnoses, billing findings, or conservation certifications, and they are not a normalized customer comparison.
 
+## O'Leary Good
+
+Dan O'Leary built Mud Buddy for his own household first. He shares it as free community software and welcomes issues and pull requests. Mud Buddy is a project of [O'Leary Good](https://olearygood.com/).
+
+Mud Buddy is independent of EBMUD and has no EBMUD endorsement. Your browser reads your usage file locally with no server upload. Mud Buddy never asks for your EBMUD login.
+
 ## Use Mud Buddy in 3 steps
 
 1. Log into EBMUD yourself and download your usage file from Track Usage or My Water Report. You don't need to understand the file.

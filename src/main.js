@@ -185,7 +185,7 @@ class MudBuddyApp extends HTMLElement {
         <div class="shell footer-grid">
             <p><strong>Mud Buddy</strong><br />Private water-saving briefings for EBMUD customers.</p>
           <p>Not affiliated with EBMUD. Not a formal water audit, leak detector, plumbing inspection, billing tool, or official utility analysis.</p>
-          <p>Built with love in Lafayette, CA. Goal: help neighbors save money and millions of gallons, one home at a time. <a href="docs/methodology.md">Methodology</a> | <a href="docs/privacy.md">Privacy</a> | <a href="docs/browser-control-safety.md">Browser safety</a> | <a href="https://x.com/danieloleary" target="_blank" rel="noreferrer">X</a> | <a href="https://www.linkedin.com/in/danieloleary/" target="_blank" rel="noreferrer">LinkedIn</a></p>
+          <p>Built with love in Lafayette, CA. Goal: help neighbors save money and millions of gallons, one home at a time. <a href="docs/methodology.md">Methodology</a> | <a href="docs/privacy.md">Privacy</a> | <a href="docs/browser-control-safety.md">Browser safety</a> | <a href="https://x.com/danieloleary" target="_blank" rel="noreferrer">X</a> | <a href="https://www.linkedin.com/in/danieloleary/" target="_blank" rel="noreferrer">LinkedIn</a> | <a href="https://olearygood.com/" target="_blank" rel="noreferrer">O'Leary Good</a></p>
         </div>
       </footer>
 
