@@ -3,13 +3,13 @@ const officialResources = Object.freeze({
     icon: 'account_circle',
     title: 'Your account',
     href: 'https://www.ebmud.com/customers/account',
-    text: 'Account access, My Water Report entry points, alerts, and official customer settings.'
+    text: 'Sign in, find My Water Report, see alerts, or manage your account.'
   },
   myWaterReport: {
     icon: 'query_stats',
     title: 'My Water Report',
     href: 'https://www.ebmud.com/water/conservation-and-rebates/my-water-report-program',
-    text: 'EBMUD guidance for Track Usage, alerts, and gallons-per-day charts.'
+    text: 'Learn to use EBMUD’s water use charts and alerts.'
   },
   billingQuestions: {
     title: 'Billing questions',
@@ -19,13 +19,13 @@ const officialResources = Object.freeze({
     icon: 'plumbing',
     title: 'Leaks and high bills',
     href: 'https://www.ebmud.com/customers/billing-questions/leaks-and-high-bills',
-    text: 'Official leak and high-bill guidance when a pattern is worth checking.'
+    text: 'See what EBMUD suggests if you suspect a leak or get a higher bill.'
   },
   alertsOutages: {
     icon: 'warning',
     title: 'Alerts and outages',
     href: 'https://www.ebmud.com/customers/alerts',
-    text: 'Use EBMUD directly for outages, service alerts, pressure, and urgent issues.'
+    text: 'Look up outages and service alerts or get help with water pressure.'
   },
   waterQuality: {
     title: 'Water quality',
@@ -35,13 +35,13 @@ const officialResources = Object.freeze({
     icon: 'water_drop',
     title: 'Conservation and rebates',
     href: 'https://www.ebmud.com/water/conservation-and-rebates',
-    text: 'Official conservation services, rebates, landscape help, and efficiency programs.'
+    text: 'Get help saving water, watering your yard, and finding rebates.'
   },
   contactEmergency: {
     icon: 'support_agent',
-    title: 'Contact / emergency',
+    title: 'Contact EBMUD or report an emergency',
     href: 'https://www.ebmud.com/contact-us',
-    text: 'Official support for account, emergency, billing, pressure, and water-quality issues.'
+    text: 'Get help with your account, bill, water pressure, or water quality.'
   }
 });
 

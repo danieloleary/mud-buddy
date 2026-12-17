@@ -6,7 +6,7 @@ export const REQUIRED_COLUMNS = [
   'CCF',
   'Customer GPD'
 ];
-export const TOO_MANY_ROWS_MESSAGE = 'That usage file has too many rows for the browser demo. Please use an EBMUD billing usage export with fewer than 5,000 rows.';
+export const TOO_MANY_ROWS_MESSAGE = 'Choose a shorter water use file from EBMUD with up to 5,000 billing entries.';
 
 export function num(value) {
   const text = String(value ?? '').trim();
@@ -90,13 +90,13 @@ function parseStrictDate(dateText) {
 export function parseEbmudCsv(csvText, options = {}) {
   const table = parseCsv(csvText, options);
   if (table.length < 2) {
-    throw new Error('This usage file does not include enough rows to analyze.');
+    throw new Error('Choose a water use file from EBMUD with at least one bill in it.');
   }
 
   const headers = table[0].map((header) => String(header ?? '').trim());
   const missing = REQUIRED_COLUMNS.filter((column) => !headers.includes(column));
   if (missing.length) {
-    throw new Error(`Missing required EBMUD column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}`);
+    throw new Error('Choose the original water use file from EBMUD so Mud Buddy has the dates and water use numbers it needs.');
   }
 
   const rows = [];
@@ -139,7 +139,7 @@ export function parseEbmudCsv(csvText, options = {}) {
     if (top !== null && top < 0) top = null;
 
     if (days < 25 || days > 75) {
-      warnings.push(`Row ${index + 1} has an unusual ${days}-day read period.`);
+      warnings.push(`Check the original bill for line ${index + 1} because it covers an unusual span of ${days} days.`);
     }
 
     rows.push({
@@ -160,10 +160,10 @@ export function parseEbmudCsv(csvText, options = {}) {
 
   rows.sort((a, b) => a.date - b.date);
   if (!rows.length) {
-    throw new Error('No valid EBMUD usage rows were found. Check that this is the billing usage file from EBMUD.');
+    throw new Error('Download the water use file from EBMUD again because Mud Buddy could not read any bills in this copy.');
   }
   if (!rows.some((row) => row.ccf > 0 || row.gpd > 0)) {
-    throw new Error('No positive water usage values were found. Check that this is the billing usage file from EBMUD.');
+    throw new Error('Check My Water Report and choose a file that shows some water used.');
   }
 
   return { rows, invalidRows, warnings };

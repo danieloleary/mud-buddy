@@ -35,7 +35,7 @@ function renderTimeline(analysis) {
   const max = Math.max(240, ...rows.map((row) => row.gpd), ...rows.map((row) => row.avg || 0));
   const sx = (index) => pad + (index / Math.max(1, rows.length - 1)) * (width - pad * 2);
   const sy = (value) => height - pad - (value / max) * (height - pad * 2);
-  const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Water usage timeline chart' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-label': 'Water use over time, in gallons per day' });
   svg.append(svgEl('rect', { width, height, rx: 18, fill: 'var(--chart-bg, #f8f7f3)' }));
   for (let i = 0; i <= 4; i += 1) {
     const y = pad + (i / 4) * (height - pad * 2);
@@ -44,7 +44,7 @@ function renderTimeline(analysis) {
   const baselineY = sy(analysis.baselineGpd);
   svg.append(svgEl('line', { x1: pad, y1: baselineY, x2: width - pad, y2: baselineY, stroke: 'var(--chart-baseline, #b7791f)', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0.88 }));
   const baselineLabel = svgEl('text', { x: width - pad, y: baselineY - 9, fill: 'var(--chart-baseline, #b7791f)', 'font-size': 13, 'font-weight': 800, 'text-anchor': 'end' });
-  baselineLabel.textContent = `normal ${analysis.baselineGpd} GPD`;
+  baselineLabel.textContent = `Normal use ${analysis.baselineGpd} GPD`;
   svg.append(baselineLabel);
   const line = rows.map((row, index) => `${index === 0 ? 'M' : 'L'} ${sx(index).toFixed(1)} ${sy(row.gpd).toFixed(1)}`).join(' ');
   svg.append(svgEl('path', { d: line, fill: 'none', stroke: 'var(--chart-primary, #c96442)', 'stroke-width': 4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
@@ -54,10 +54,10 @@ function renderTimeline(analysis) {
   });
   const peak = rows[peakIndex];
   const peakLabel = svgEl('text', { x: sx(peakIndex), y: Math.max(24, sy(peak.gpd) - 16), fill: 'var(--chart-primary, #c96442)', 'font-size': 13, 'font-weight': 800, 'text-anchor': peakIndex > rows.length - 4 ? 'end' : 'middle' });
-  peakLabel.textContent = `peak ${peak.gpd} GPD`;
+  peakLabel.textContent = `Highest use ${peak.gpd} GPD`;
   svg.append(peakLabel);
   const label = svgEl('text', { x: pad, y: height - 15, fill: 'var(--chart-label, #5d6978)', 'font-size': 13, 'font-weight': 700 });
-  label.textContent = 'GPD = gallons per day. Gold line = estimated normal daily use.';
+  label.textContent = 'Gallons per day (GPD). The gold line shows your estimated normal use.';
   svg.append(label);
   return svg;
 }
@@ -87,12 +87,12 @@ function iconGlyph(name) {
 
 function confidenceFor(analysis) {
   if (analysis.confidence?.label && analysis.confidence?.reason) {
-    return `${analysis.confidence.label}: ${analysis.confidence.reason}`;
+    return analysis.confidence.reason;
   }
   const warningLoad = analysis.warnings.length + analysis.invalidRows;
-  if (analysis.validRows < 6 || warningLoad >= 3) return 'Limited data: treat the findings as prompts to review, not conclusions.';
-  if (analysis.validRows >= 10 && warningLoad === 0) return 'Good signal: the usage file has enough clean billing history for useful pattern clues.';
-  return 'Usable signal: compare the findings with household and yard context.';
+  if (analysis.validRows < 6 || warningLoad >= 3) return 'With only a few usable bills, use these clues to decide what to check next.';
+  if (analysis.validRows >= 10 && warningLoad === 0) return 'There are enough bills here to look for patterns in your water use.';
+  return 'Compare the clues with what changed at home or in your yard.';
 }
 
 function nextChecksFor(analysis) {
@@ -101,19 +101,19 @@ function nextChecksFor(analysis) {
   }
   const checks = [];
   if (analysis.seasonalLift >= 45) {
-    checks.push('Check irrigation first: run zones, look for overspray, stuck valves, runoff, broken heads, and thirsty planting areas.');
+    checks.push('Try each part of your watering system and look for spray onto pavement, stuck valves, runoff, broken sprinklers, or dry plants.');
   } else {
     checks.push('Compare the highest-use period with weather, guests, laundry, showers, and any yard or controller changes.');
   }
   if (analysis.baselineRising && analysis.baselineChange >= 30) {
-    checks.push('Run a toilet dye test and a meter-stillness check before assuming the increase is only lifestyle or irrigation.');
+    checks.push('Try a toilet dye test and watch the water meter with everything turned off to see whether there is more to check.');
   } else if (analysis.baselineChange <= -25) {
-    checks.push('Write down what changed: fixture repairs, controller settings, travel, landscaping, or conservation habits.');
+    checks.push('Write down what changed, such as plumbing repairs, sprinkler settings, travel, plants, or new habits.');
   } else {
     checks.push('Use the normal daily use estimate as a reference point when the next bill arrives.');
   }
   if (analysis.invalidRows || analysis.warnings.length) {
-    checks.push('Review usage file notes and billing-period length before comparing one period too literally.');
+    checks.push('Read the file notes and check how many days each bill covers before comparing bills.');
   }
   checks.push('Use EBMUD directly for billing, rebates, outages, water quality, assistance, or emergency service questions.');
   return checks.slice(0, 4);
@@ -144,7 +144,7 @@ function renderNextChecks(analysis) {
   for (const check of nextChecksFor(analysis)) list.append(el('li', { text: check }));
   return el('section', { class: 'next-checks-card' }, [
     el('h3', { text: 'Recommended next checks' }),
-    el('p', { text: 'Start with the simple checks. The goal is to catch waste before the next bill.' }),
+    el('p', { text: 'Try these simple checks before the next bill.' }),
     list
   ]);
 }
@@ -152,8 +152,7 @@ function renderNextChecks(analysis) {
 function renderDataStory(analysis) {
   if (!analysis.dataStory) return null;
   return el('section', { class: 'data-story-card' }, [
-    el('p', { class: 'overline', text: 'Plain-English read' }),
-    el('h3', { text: 'What is probably happening?' }),
+    el('h3', { text: 'What might explain the change?' }),
     el('p', { text: analysis.dataStory })
   ]);
 }
@@ -169,18 +168,15 @@ function renderSavingsLab(analysis) {
     ]));
   }
   const subhead = analysis.totalOpportunityGallons > 0
-    ? `Worth checking: about ${Math.round(analysis.totalOpportunityGallons / 1000).toLocaleString()}k gallons of possible extra use.`
-    : 'No obvious waste pocket jumps out. Keep the baseline and watch the next bill.';
+    ? `About ${(Math.round(analysis.totalOpportunityGallons / 1000) * 1000).toLocaleString()} gallons of possible extra use are worth checking.`
+    : 'Use this report as a starting point when you look at your next bill.';
   return el('section', { class: 'savings-lab-card' }, [
     el('div', { class: 'section-title-row' }, [
-      el('div', {}, [
-        el('p', { class: 'overline', text: 'Water-saving clues' }),
-        el('h3', { text: 'Where savings may be hiding' })
-      ]),
+      el('h3', { text: 'Where you might save water' }),
       el('p', { text: subhead })
     ]),
     list,
-    el('p', { class: 'tiny-disclaimer', text: 'These are investigation targets, not certified savings. Actual bills depend on rates, tiers, drought rules, household behavior, and what you find.' })
+    el('p', { class: 'tiny-disclaimer', text: 'These are estimates to help you decide what to check. Your bill depends on how much water you use, what EBMUD charges, any drought rules, and what you find.' })
   ]);
 }
 
@@ -190,33 +186,33 @@ function isShortSnapshot(analysis) {
 
 export function buildShareText(analysis) {
   if (isShortSnapshot(analysis)) {
-    return 'Mud Buddy summarized a short snapshot of my water use. More billing history is needed to look for patterns. Runs locally in the browser. Not affiliated with EBMUD.';
+    return 'Mud Buddy gave me a short snapshot of my water use. I can look for patterns when I have more bills. My file stayed in my browser. Not affiliated with EBMUD.';
   }
   if (analysis?.shareCard?.shareText) return analysis.shareCard.shareText;
-  return 'Mud Buddy helped me turn EBMUD usage data into a private water-saving checklist. Runs locally in the browser. Not affiliated with EBMUD.';
+  return 'Mud Buddy helped me find simple ways to check my water use. My file stayed in my browser. Not affiliated with EBMUD.';
 }
 
 function renderShareCard(analysis) {
   const card = analysis.shareCard || {};
   return el('section', { class: 'share-card', 'data-testid': 'share-card' }, [
     el('div', { class: 'share-card-preview', role: 'group', 'aria-label': 'Shareable Mud Buddy summary card' }, [
-      el('span', { class: 'share-card-eyebrow', text: card.eyebrow || 'Mud Buddy water-saving hunt' }),
-      el('h3', { text: card.title || 'I found my first water-saving checks.' }),
-      el('p', { text: card.body || 'A private browser-local report turned usage data into practical next checks.' }),
+      el('span', { class: 'share-card-eyebrow', text: card.eyebrow || 'Mud Buddy water use summary' }),
+      el('h3', { text: card.title || 'I found a few things to check.' }),
+      el('p', { text: card.body || 'My private report suggested a few things to check at home.' }),
       el('div', { class: 'share-card-stat' }, [
-        el('strong', { text: card.stat || `${analysis.baselineGpd} GPD` }),
+        el('strong', { text: card.stat || `${analysis.baselineGpd} gallons per day` }),
         el('span', { text: card.statLabel || 'normal daily use estimate' })
       ]),
-      el('small', { text: 'Public-safe summary. No address, account number, file name, raw rows, or EBMUD login data.' })
+      el('small', { text: 'This summary leaves out your address, account number, file name, individual readings, and sign-in details.' })
     ]),
     el('div', { class: 'share-card-actions' }, [
       el('div', {}, [
         el('h3', { text: 'Share safely' }),
-        el('p', { text: 'Want to nudge neighbors without oversharing? Share the safe summary text, or print/save the report as a PDF.' })
+        el('p', { text: 'Send the short summary if you want to tell someone what you found.' })
       ]),
       el('div', { class: 'report-actions' }, [
         el('md-filled-tonal-button', { 'data-share-report': 'true', text: 'Share summary' }),
-        el('md-outlined-button', { 'data-copy-summary': 'true', text: 'Copy share text' })
+        el('md-outlined-button', { 'data-copy-summary': 'true', text: 'Copy summary' })
       ])
     ])
   ]);
@@ -224,10 +220,10 @@ function renderShareCard(analysis) {
 
 function renderWeekendChecklist() {
   const items = [
-    'Run irrigation zones and look for overspray, runoff, broken heads, or soggy spots.',
+    'Try each part of your sprinkler system and look for spray on pavement, runoff, broken sprinklers, or soggy spots.',
     'Do a toilet dye test on the toilets that get used most.',
-    'Turn off water inside and outside, then watch the meter for movement.',
-    'Print or save this report, then compare it with the next EBMUD bill.'
+    'Turn off anything using water inside or outside, then watch the water meter for movement.',
+    'Keep a copy of this report and compare it with your next EBMUD bill.'
   ];
   const list = el('ul', { class: 'weekend-list' });
   for (const item of items) list.append(el('li', { text: item }));
@@ -240,42 +236,40 @@ function renderWeekendChecklist() {
 
 function renderFixtureWorksheet(analysis) {
   const intro = analysis.baselineRising && analysis.baselineChange >= 30
-    ? 'Your baseline drifted upward, so start with the toilet dye test. That pattern is worth checking before assuming the change is only lifestyle or irrigation.'
-    : 'Work top to bottom when you have 20 minutes. Each step is a pattern worth checking, not a diagnosis.';
+    ? 'Your usual daily use has gone up, so start with the toilet dye test. Routines and watering changes are also worth checking.'
+    : 'Start at the top when you have 20 minutes. These checks can help you follow up on a pattern clue.';
   const items = [
-    'Toilet dye test: drop food coloring in the tank, wait 15 minutes without flushing. Color in the bowl is a possible leak clue worth a flapper check.',
-    'Meter-stillness check: turn off all water inside and outside, then watch the meter for about 10 minutes. Movement with everything off is worth checking.',
-    'Look and listen: jiggle the handle, check the fill valve and flapper chain, and listen for hissing or refilling between flushes.',
-    'Faucets and showers: check aerators, look under sinks, and note steady drips. Small drips add up across billing periods.'
+    'Put food coloring in the toilet tank and wait 15 minutes without flushing. If color appears in the bowl, check the rubber flap at the bottom of the tank.',
+    'Turn off anything using water inside and outside and watch the meter for about 10 minutes. If it moves with everything off, look for more clues.',
+    'Jiggle the toilet handle, check the valve and the chain on the rubber flap, and listen for hissing or refilling between flushes.',
+    'Check faucets and showers for steady drips, including under sinks. Small drips add up between bills.'
   ];
   const list = el('ul', { class: 'worksheet-list' });
   for (const item of items) list.append(el('li', { text: item }));
   return el('section', { class: 'worksheet-card', 'data-testid': 'fixture-worksheet' }, [
-    el('p', { class: 'overline', text: 'Local worksheet' }),
-    el('h3', { text: 'Fixture and toilet checks' }),
+    el('h3', { text: 'Check toilets, faucets, and the meter' }),
     el('p', { text: intro }),
     list,
-    el('p', { class: 'tiny-disclaimer', text: 'Possible leak clues only. Not a leak diagnosis, plumbing inspection, or official EBMUD finding. This worksheet stays in this browser.' })
+    el('p', { class: 'tiny-disclaimer', text: 'These checks can show possible leak clues. For a diagnosis or inspection, ask a plumber. This worksheet stays in this browser.' })
   ]);
 }
 
 function renderHelpedSaveWorksheet(analysis) {
   const potential = analysis.totalOpportunityGallons > 0
-    ? `This file holds about ${Math.round(analysis.totalOpportunityGallons / 1000).toLocaleString()}k gallons of potential extra use worth checking.`
-    : 'No obvious waste pocket jumps out of this file, so treat small steady habits as the potential win.';
+    ? `About ${(Math.round(analysis.totalOpportunityGallons / 1000) * 1000).toLocaleString()} gallons of possible extra use are worth checking.`
+    : 'Small, steady changes may help you save water.';
   const items = [
     'Write down the one check you finished first and what you found.',
-    'Re-run this report after the next bill and compare the normal daily use estimate.',
-    'Share only the public-safe summary text with neighbors; keep the usage file local.'
+    'Make another report after the next bill and compare your usual daily water use.',
+    'If you tell neighbors what you found, share just the summary and keep the water use file private.'
   ];
   const list = el('ul', { class: 'worksheet-list' });
   for (const item of items) list.append(el('li', { text: item }));
   return el('section', { class: 'worksheet-card', 'data-testid': 'helped-save-worksheet' }, [
-    el('p', { class: 'overline', text: 'Local worksheet' }),
-    el('h3', { text: 'Helped-save estimate' }),
-    el('p', { text: `${potential} Log what you fix and let the next bill show what it may have helped save.` }),
+    el('h3', { text: 'See what your changes may save' }),
+    el('p', { text: `${potential} Write down what you change and see how your next bill compares.` }),
     list,
-    el('p', { class: 'tiny-disclaimer', text: 'Potential helped-save gallons are investigation targets, not certified savings. Actual bills depend on rates, tiers, drought rules, and household behavior. This worksheet stays in this browser.' })
+    el('p', { class: 'tiny-disclaimer', text: 'These estimates suggest what to check. Your bill depends on water use at home, what EBMUD charges, and any drought rules. This worksheet stays in this browser.' })
   ]);
 }
 
@@ -291,9 +285,9 @@ function renderEvidencePanel(analysis) {
   return el('section', { class: 'evidence-card' }, [
     el('div', { class: 'section-title-row' }, [
       el('h3', { text: 'What Mud Buddy sees' }),
-      el('p', { text: analysis.confidence?.label ? `Confidence: ${analysis.confidence.label}` : 'Pattern clues, not diagnosis.' })
+      el('p', { text: analysis.confidence?.reason || 'Pattern clues only.' })
     ]),
-    el('p', { class: 'evidence-prompt', text: 'Make this more certain by comparing these clues with household changes, recent weather, and quick field checks.' }),
+    el('p', { class: 'evidence-prompt', text: 'Compare these clues with changes at home, recent weather, and what you find when you check.' }),
     list
   ]);
 }
@@ -336,24 +330,24 @@ function renderMethodDetails(analysis) {
   const notes = Array.isArray(analysis.uncertaintyNotes) ? analysis.uncertaintyNotes : [];
   for (const note of notes.slice(0, 3)) certaintyList.append(el('li', { text: note }));
   return el('details', { class: 'method-details' }, [
-    el('summary', { text: 'Confidence and method' }),
+    el('summary', { text: 'How Mud Buddy found these clues' }),
     el('p', { text: confidenceFor(analysis) }),
-    el('p', { text: `How Mud Buddy decides this: it estimates normal daily use from winter and spring periods, compares warmer-season use against that estimate, checks whether the baseline is drifting, highlights the highest-use billing period, and reports ${analysis.invalidRows} skipped row${analysis.invalidRows === 1 ? '' : 's'} from this usage file.` }),
+    el('p', { text: `Mud Buddy estimates your usual daily use from winter and spring bills, compares that with use in warmer months, and looks for changes over time. It shows when your use was highest and how many lines it skipped (${analysis.invalidRows}).` }),
     el('h4', { text: 'What would make this more certain' }),
     certaintyList,
-    el('p', { text: 'GPD is averaged across each billing period, so one usage period is not proof of what happened on one exact day.' }),
-    el('p', { text: 'These are heuristic pattern clues. They are not EBMUD labels, normalized customer comparisons, leak diagnoses, billing findings, plumbing inspections, or certified conservation measurements.' })
+    el('p', { text: 'Gallons per day (GPD) is an average over all the days in a bill. One bill can only show you what happened across those days.' }),
+    el('p', { text: 'Use these pattern clues to decide what to check. For official answers about water use, bills, or savings, go to EBMUD.' })
   ]);
 }
 
 function renderGlossary() {
   return el('section', { class: 'glossary-card' }, [
-    el('h3', { text: 'Quick glossary' }),
+    el('h3', { text: 'What these words mean' }),
     el('dl', {}, [
-      el('dt', { text: 'GPD' }), el('dd', { text: 'Gallons per day.' }),
-      el('dt', { text: 'CCF' }), el('dd', { text: 'One billing unit. EBMUD rate materials define 1 CCF as 748 gallons.' }),
-      el('dt', { text: 'Normal daily use' }), el('dd', { text: 'A rough baseline estimated from lower outdoor-watering periods.' }),
-      el('dt', { text: 'Benchmark' }), el('dd', { text: 'The average-household benchmark included in your usage file, not an official normalized comparison.' })
+      el('dt', { text: 'Gallons per day (GPD)' }), el('dd', { text: 'The average water used each day during a bill.' }),
+      el('dt', { text: 'Billing units (CCF)' }), el('dd', { text: 'Each EBMUD billing unit equals 748 gallons.' }),
+      el('dt', { text: 'Normal daily use' }), el('dd', { text: 'An estimate of how much water you use each day when you water less outside.' }),
+      el('dt', { text: 'Household average' }), el('dd', { text: 'The benchmark, or average for other households, shown in the file EBMUD gives you. Every household is different.' })
     ])
   ]);
 }
@@ -365,7 +359,7 @@ function renderOfficialNextSteps() {
   }
   return el('article', { class: 'browser-official-card' }, [
     el('h3', { text: 'When to use EBMUD directly' }),
-    el('p', { text: 'Use official EBMUD resources for billing, outages, pressure, water quality, rebates, assistance, emergencies, or account actions. Mud Buddy only explains usage patterns.' }),
+    el('p', { text: 'Go to EBMUD for help with your bill or account, rebates, outages, water pressure, water quality, bill assistance, or emergencies.' }),
     links
   ]);
 }
@@ -374,15 +368,15 @@ function renderReportHeader(sourceLabel) {
   return el('div', { class: 'browser-report-head' }, [
     el('div', {}, [
       el('p', { class: 'overline', text: sourceLabel }),
-      el('h2', { text: 'Your water-saving briefing is ready.' }),
-      el('p', { text: 'A practical read on what changed, where money may be leaking, and what to check next. Analyzed locally in this browser.' })
+      el('h2', { text: 'Your water use report is ready.' }),
+      el('p', { text: 'See what your bills show about how much water you used.' })
     ]),
     el('div', { class: 'report-action-panel' }, [
-      el('p', { class: 'report-action-note', text: 'Local only. No upload.' }),
+      el('p', { class: 'report-action-note', text: 'Your file stays in this browser.' }),
       el('div', { class: 'report-actions' }, [
-        el('md-filled-tonal-button', { id: 'analyzeAnother', 'data-testid': 'analyze-another', text: 'Create another report' }),
+        el('md-filled-tonal-button', { id: 'analyzeAnother', 'data-testid': 'analyze-another', text: 'Choose another file' }),
         el('md-filled-tonal-button', { 'data-share-report': 'true', text: 'Share summary' }),
-        el('md-outlined-button', { id: 'printReport', text: 'Print or save PDF' })
+        el('md-outlined-button', { id: 'printReport', text: 'Print or save a copy' })
       ])
     ])
   ]);
@@ -401,7 +395,7 @@ function renderStartHere(analysis) {
       el('span', { text: 'Start here' }),
       el('h3', { text: topInsight.title }),
       el('p', { text: topInsight.text }),
-      el('p', { class: 'report-caution', text: 'Treat this like a smart first pass: useful pattern clues, not an official EBMUD finding.' }),
+      el('p', { class: 'report-caution', text: 'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.' }),
       snapshot ? null : renderExpertNotes(analysis)
     ])
   ]);
@@ -417,15 +411,15 @@ function renderKeyNumbers(analysis) {
   return el('section', { class: 'key-numbers-card' }, [
     el('div', { class: 'section-title-row' }, [
       el('h3', { text: 'Key numbers' }),
-      el('p', { text: 'GPD means gallons per day.' })
+      el('p', { text: 'Daily water use is shown in gallons per day (GPD).' })
     ]),
     el('div', { class: 'primary-kpis', 'data-testid': 'primary-kpis' }, [
       ...dailyUse,
       stat('Highest-use period', `${analysis.peakPeriod.label} (${analysis.peakPeriod.gpd} GPD)`, 'kpi-peak', true)
     ]),
     el('div', { class: 'data-quality-card' }, [
-      stat('Water use in this file', `${analysis.totalCcf.toLocaleString()} CCF`, 'stat-total-ccf'),
-      stat('Approx. gallons used', `${Math.round(analysis.totalGallons / 1000).toLocaleString()}k`, 'stat-total-gallons')
+      stat('Water used, in EBMUD billing units', `${analysis.totalCcf.toLocaleString()} CCF`, 'stat-total-ccf'),
+      stat('About how many gallons you used', (Math.round(analysis.totalGallons / 1000) * 1000).toLocaleString(), 'stat-total-gallons')
     ])
   ]);
 }
@@ -435,14 +429,14 @@ function renderCharts(analysis) {
     el('div', { class: 'browser-chart-card' }, [
       el('div', { class: 'chart-card-head' }, [
         el('h3', { text: 'Water use over time' }),
-        el('div', { class: 'report-chip-row chart-legend' }, [chip('Usage'), chip('Baseline'), chip('GPD')])
+        el('div', { class: 'report-chip-row chart-legend' }, [chip('Water use'), chip('Normal use')])
       ]),
       renderTimeline(analysis)
     ]),
     el('div', { class: 'browser-chart-card' }, [
       el('h3', { text: 'Average use by season' }),
       renderSeasonBars(analysis),
-      el('p', { text: `Average-household benchmark in your usage file: ${analysis.peerComparison}.` })
+      el('p', { text: analysis.peerComparison })
     ])
   ]);
 }
@@ -474,7 +468,7 @@ function reportSections(analysis) {
 
 export function renderBrowserReport(container, analysis, options = {}) {
   container.replaceChildren();
-  const sourceLabel = options.sample ? 'Sample usage file analyzed locally' : 'Usage file analyzed locally';
+  const sourceLabel = options.sample ? 'Sample report' : 'Made from your water use file';
   const root = el('section', { class: 'browser-report material-card', tabindex: '-1', 'data-testid': 'browser-report' });
 
   root.append(renderReportHeader(sourceLabel));
@@ -483,7 +477,7 @@ export function renderBrowserReport(container, analysis, options = {}) {
 
   root.append(el('p', {
     class: 'browser-disclaimer',
-    text: 'Pattern clues only. Not a certified audit, leak diagnosis, billing decision, plumbing inspection, or official EBMUD analysis. Not affiliated with EBMUD.'
+    text: 'Pattern clues only. For a leak diagnosis or inspection, ask a plumber. For official answers about your water use or bill, contact EBMUD. Not affiliated with EBMUD.'
   }));
   container.append(root);
   root.focus({ preventScroll: true });

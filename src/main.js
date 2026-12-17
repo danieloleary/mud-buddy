@@ -16,7 +16,7 @@ import { landingResources } from './official-resources.js';
 
 const MAX_USAGE_BYTES = 5 * 1024 * 1024;
 const MAX_CSV_ROWS = 5000;
-const TOO_LARGE = 'That usage file is too large for the browser app. Please use an EBMUD billing usage export under 5 MB.';
+const TOO_LARGE = 'Choose a smaller water use file from EBMUD (5 MB or less), or try the sample report.';
 
 const resourceCards = landingResources.map((item) => `
   <a class="resource-card material-card" href="${item.href}" target="_blank" rel="noreferrer">
@@ -49,133 +49,70 @@ class MudBuddyApp extends HTMLElement {
           <span><strong>Mud Buddy</strong><small>for EBMUD customers</small></span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#home">Home</a>
-          <a href="#analyze">Analyze</a>
-          <a href="#how">Get data</a>
-          <a href="#resources">Official links</a>
+          <a href="#resources">EBMUD help</a>
           <a href="#privacy">Privacy</a>
         </nav>
-        <md-filled-button id="topAnalyze">Analyze usage</md-filled-button>
       </header>
 
       <main id="top">
         <section class="landing shell" id="home">
           <div class="landing-copy reveal">
-            <p class="overline">Save money. Save water. Learn what changed fast.</p>
-            <h1>Find the water use that is quietly costing you.</h1>
-            <p class="lede">Upload your EBMUD usage data. Mud Buddy turns it into a private, plain-English briefing: what changed, what it may mean, and the first checks that can save money and gallons.</p>
-            <div class="landing-actions">
-              <md-filled-button id="heroAnalyze">Start my water check</md-filled-button>
-              <md-filled-tonal-button id="heroSample">Try sample report</md-filled-tonal-button>
-              <md-text-button data-file-guide="true">How to get the file</md-text-button>
-            </div>
-            <div class="trust-row" aria-label="Trust promises">
-              <md-assist-chip label="Private in your browser"></md-assist-chip>
-              <md-assist-chip label="No EBMUD login needed"></md-assist-chip>
-              <md-assist-chip label="Built for homeowners"></md-assist-chip>
-            </div>
+            <h1>Understand your water use.</h1>
+            <p class="lede">Get a private report that shows what changed, what might explain it, and what to check next.</p>
           </div>
 
           <div class="landing-product reveal delay-1">
-            <div class="material-card upload-card">
-              <div class="card-toolbar">
-                <span>Create a private water-saving briefing</span>
-                <md-icon-button aria-label="Open privacy boundary" id="openChecklist"><span class="icon-glyph" aria-hidden="true" data-icon="shield"></span></md-icon-button>
-              </div>
-              <md-divider></md-divider>
-              <input id="csvInput" class="sr-only-file" type="file" accept=".csv,.pdf,text/csv,application/pdf" />
-              <button class="dropzone" id="dropzone" type="button">
-                <span class="icon-glyph" aria-hidden="true" data-icon="upload_file"></span>
-                <strong>Drop your EBMUD usage data here</strong>
-                <span>or choose a CSV or PDF from My Water Report</span>
-              </button>
-              <div class="upload-actions">
-                <md-filled-button id="chooseCsv">Choose usage file</md-filled-button>
-                <md-filled-tonal-button id="trySample">Try sample report</md-filled-tonal-button>
-                <md-text-button data-file-guide="true">Where do I get this file?</md-text-button>
-              </div>
-              <details class="paste-csv">
-                <summary>Paste CSV</summary>
-                <textarea id="pasteCsv" rows="2" aria-label="Paste billing CSV text" placeholder="Paste your billing CSV here" autocomplete="off" spellcheck="false"></textarea>
+            <div class="material-card upload-card" id="analyze">
+              <details class="file-guide" id="how">
+                <summary>How to get your file from EBMUD</summary>
+                <ol class="file-guide-steps">
+                  <li>Go to <a href="https://www.ebmud.com/" target="_blank" rel="noreferrer" aria-label="ebmud.com (opens in a new tab)">ebmud.com</a>. Ignore the big photo. There is no "water report" button on this page.</li>
+                  <li>Click <strong>"Customers"</strong> in the blue menu near the top.</li>
+                  <li>Click the <strong>"Your account"</strong> box.</li>
+                  <li>Click <strong>"See Your Water Report"</strong>. <span class="guide-note">"Manage your account" and "Sign in" take you to billing. If you end up there, click <strong>"My Water Report"</strong> near the top.</span></li>
+                  <li>On the "Login" page, type your email in <strong>"EBMUD ID (email address)"</strong> (just your email, no account number), then enter your password and click the blue <strong>"Login"</strong> button. Never set this up? Click <strong>"Create an EBMUD ID"</strong>. Forgot your password? Click <strong>"Reset password"</strong>.</li>
+                  <li>You are in "My Water Report Program" on the <strong>"Track"</strong> page with a wavy "Overview" chart. <span class="guide-note"><strong>There is no download button on this page.</strong></span></li>
+                  <li>Click <strong>"Settings"</strong> (the gear) in the top menu.</li>
+                  <li>Click <strong>"Download Your Data"</strong> at the very bottom of the menu that opens, next to the leak alerts.</li>
+                  <li>Click the blue <strong>"Download"</strong> button under <strong>"Billing Period Data"</strong>. There are no dates or file types to choose. The file downloads right away.</li>
+                  <li>Find the water use file in your <strong>Downloads</strong> folder. Its name starts with <strong>"Billing_Usage_for_"</strong> and ends in <strong>".csv"</strong>. Bring that file back here. <span class="guide-note">The name contains your account number, so keep screenshots of it private.</span></li>
+                </ol>
               </details>
+              <p class="picker-help">Choose the file EBMUD gives you (a CSV file) or a saved copy of its billing table (a PDF file).</p>
+              <input id="csvInput" class="sr-only-file" type="file" accept=".csv,.pdf,text/csv,application/pdf" aria-label="Choose your EBMUD water use file" tabindex="-1" />
+              <md-filled-button id="chooseCsv">Show me my water use</md-filled-button>
+              <button class="dropzone" id="dropzone" type="button">
+                Drag your file here or tap to choose it
+              </button>
+              <md-linear-progress id="uploadProgress" value="0" aria-label="Getting your report ready" hidden></md-linear-progress>
+              <p id="uploadStatus" class="upload-status" aria-live="polite"></p>
+              <details class="paste-csv">
+                <summary>Paste text from your file</summary>
+                <p>Copy all the text from the file EBMUD gives you (a CSV file), then paste it here.</p>
+                <textarea id="pasteCsv" rows="2" aria-label="Paste text from your water use file" placeholder="Paste the copied text here" autocomplete="off" spellcheck="false"></textarea>
+              </details>
+              <md-outlined-button id="trySample">Try sample report</md-outlined-button>
               <div class="local-proof" id="privacy">
-                <span class="icon-glyph" aria-hidden="true" data-icon="verified_user"></span>
-                <p>Runs in this browser. Your usage file is not uploaded, stored, or added to the URL. Not affiliated with EBMUD.</p>
+                <md-icon-button aria-label="How Mud Buddy keeps your file private" id="openChecklist"><span class="icon-glyph" aria-hidden="true" data-icon="shield"></span></md-icon-button>
+                <p>Your file stays in this browser. Mud Buddy never sends it, stores it, or puts it in a web address.</p>
               </div>
-              <md-linear-progress id="uploadProgress" value="0"></md-linear-progress>
-              <p id="uploadStatus" class="upload-status" aria-live="polite">Waiting for your usage file. Nothing has been uploaded or stored.</p>
             </div>
             <figure class="mascot-card material-card">
-              <img src="assets/mud-buddy-kawaii-mascot.webp" alt="Cute Mud Buddy mascot holding a small water meter clipboard" />
+              <img src="assets/mud-buddy-kawaii-mascot.webp" alt="Mud Buddy mascot holding a water meter" />
               <figcaption>
-                <strong>A friendly water detective for your home.</strong>
+                <strong>Pattern clues for your home.</strong>
                 <span>Built with love in Lafayette, CA.</span>
               </figcaption>
             </figure>
           </div>
         </section>
 
-        <section class="shell analyzer-section" id="analyze">
-          <div class="analyzer-intro">
-            <p class="overline">What you get</p>
-            <h2>A useful water briefing, not a dashboard.</h2>
-            <p>In about 30 seconds, Mud Buddy gives you likely drivers, water-saving opportunities, official EBMUD next steps, and a simple first thing to check before the next bill.</p>
-          </div>
-
-          <div class="analyzer-grid">
-            <aside class="material-card analyzer-helper">
-              <p class="overline">What Mud Buddy does</p>
-              <h3>A useful answer, not a homework assignment.</h3>
-              <ul>
-                <li>What changed since your normal daily use.</li>
-                <li>Whether outdoor watering is the obvious suspect.</li>
-                <li>What to check first to save money and water.</li>
-                <li>When to use EBMUD directly instead of guessing.</li>
-              </ul>
-              <md-divider></md-divider>
-              <p>Tip: this helps separate normal outdoor watering from patterns worth checking.</p>
-            </aside>
-            <aside class="material-card analyzer-helper">
-              <p class="overline">Privacy boundary</p>
-              <h3>Your browser does the work.</h3>
-              <ul>
-                <li>No EBMUD password.</li>
-                <li>No server upload.</li>
-                <li>No browser storage.</li>
-                <li>No account, billing, or settings changes.</li>
-              </ul>
-              <md-divider></md-divider>
-              <p>Use EBMUD directly for billing, emergency, pressure, outage, rebate, assistance, or water-quality issues.</p>
-            </aside>
-          </div>
-        </section>
-
         <section class="shell browser-result-section" id="browserReport" aria-live="polite"></section>
-
-        <section class="shell get-file-section" id="how">
-          <article class="material-card helper-card">
-            <p class="overline">Get your usage file</p>
-            <h2>Download from EBMUD, then create your report.</h2>
-            <p>Getting the file usually takes about 3 minutes. Once you have it, Mud Buddy creates a private report in your browser. Log into EBMUD yourself, open Track Usage or My Water Report, and download your billing usage file. Look for a Download your data or Export button.</p>
-            <p class="helper-reassurance">This will not change your EBMUD account. Mud Buddy never needs your login, MFA code, or browser session.</p>
-            <div class="mini-steps">
-              <span><strong>1</strong> Log into EBMUD yourself</span>
-              <span><strong>2</strong> Open Track Usage or My Water Report</span>
-              <span><strong>3</strong> Download your usage file</span>
-              <span><strong>4</strong> Come back and choose the file</span>
-            </div>
-            <div class="helper-actions">
-              <md-filled-tonal-button data-file-guide="true">Show me the steps</md-filled-tonal-button>
-              <md-outlined-button href="https://www.ebmud.com/customers/account" target="_blank" rel="noreferrer">Open EBMUD account page</md-outlined-button>
-            </div>
-          </article>
-        </section>
 
         <section class="shell resource-strip" id="resources">
           <div class="section-head compact-head">
-            <p class="overline">Official EBMUD resources</p>
-            <h2>Use EBMUD directly when the next step is official.</h2>
-            <p>Mud Buddy explains your usage file. EBMUD handles billing, emergencies, rebates, outages, pressure, assistance, and water quality.</p>
+            <h2>Official EBMUD resources</h2>
+            <p>Go to EBMUD for help with your bill, emergencies, rebates, outages, water pressure, bill assistance, or water quality.</p>
           </div>
           <div class="resource-grid" aria-label="Official EBMUD resources">${resourceCards}</div>
         </section>
@@ -183,36 +120,19 @@ class MudBuddyApp extends HTMLElement {
 
       <footer>
         <div class="shell footer-grid">
-            <p><strong>Mud Buddy</strong><br />Private water-saving briefings for EBMUD customers.</p>
-          <p>Not affiliated with EBMUD. Not a formal water audit, leak detector, plumbing inspection, billing tool, or official utility analysis.</p>
-          <p>Built with love in Lafayette, CA. Goal: help neighbors save money and millions of gallons, one home at a time. <a href="docs/methodology.md">Methodology</a> | <a href="docs/privacy.md">Privacy</a> | <a href="docs/browser-control-safety.md">Browser safety</a> | <a href="https://x.com/danieloleary" target="_blank" rel="noreferrer">X</a> | <a href="https://www.linkedin.com/in/danieloleary/" target="_blank" rel="noreferrer">LinkedIn</a> | <a href="https://olearygood.com/" target="_blank" rel="noreferrer">O'Leary Good</a></p>
+          <p><strong>Mud Buddy</strong><br />Private water use reports for EBMUD customers.</p>
+          <p>Mud Buddy is independent of EBMUD and offers pattern clues only. Go to EBMUD for official help with your water or bill.</p>
+          <p>Built with love in Lafayette, CA, to help neighbors save water and money. <a href="docs/methodology.md">How it works</a> | <a href="docs/privacy.md">Privacy</a> | <a href="docs/browser-control-safety.md">Browser safety</a> | <a href="https://x.com/danieloleary" target="_blank" rel="noreferrer">X</a> | <a href="https://www.linkedin.com/in/danieloleary/" target="_blank" rel="noreferrer">LinkedIn</a> | <a href="https://olearygood.com/" target="_blank" rel="noreferrer">O'Leary Good</a></p>
         </div>
       </footer>
 
-      <md-dialog id="checklistDialog" aria-label="Privacy boundary dialog">
-        <div slot="headline">Your usage file stays in the browser</div>
+      <md-dialog id="checklistDialog" aria-label="How Mud Buddy keeps your file private">
+        <div slot="headline">Your file stays in this browser</div>
         <form slot="content" method="dialog">
-          <p>The analyzer reads the selected usage file with your browser's file picker. It does not post the file, store it in browser storage, put it in a URL, or show the filename in the report.</p>
+          <p>Only this browser reads your file. Mud Buddy never sends or stores it, adds it to a web address, or shows its name or your account details in the report.</p>
+          <p>Sign in on EBMUD's own site to get your file. Mud Buddy never asks for your password or sign-in code, uses your EBMUD sign-in, or changes your account, bill, or settings.</p>
         </form>
         <div slot="actions"><md-text-button id="closeChecklist">Close</md-text-button></div>
-      </md-dialog>
-
-      <md-dialog id="usageFileDialog" aria-label="How to get your EBMUD usage file">
-        <div slot="headline">How to get your EBMUD usage file</div>
-        <form slot="content" method="dialog">
-          <p class="dialog-lede">You do not need to understand the file. Just download it from EBMUD and drop it into Mud Buddy.</p>
-          <ol class="dialog-steps">
-            <li>Log into your EBMUD account yourself.</li>
-            <li>Open Track Usage or My Water Report.</li>
-            <li>Look for Download your data or Export.</li>
-            <li>Save the usage file, then come back here and choose the file.</li>
-          </ol>
-          <p class="dialog-note">Mud Buddy does not change your EBMUD account and never needs your password, MFA code, cookies, or browser session.</p>
-        </form>
-        <div slot="actions">
-          <md-text-button id="closeUsageFileGuide">Close</md-text-button>
-          <md-filled-tonal-button href="https://www.ebmud.com/customers/account" target="_blank" rel="noreferrer">Open EBMUD</md-filled-tonal-button>
-        </div>
       </md-dialog>
     `;
   }
@@ -220,26 +140,11 @@ class MudBuddyApp extends HTMLElement {
   bind() {
     this.querySelector('#openChecklist').addEventListener('click', () => this.querySelector('#checklistDialog').show());
     this.querySelector('#closeChecklist').addEventListener('click', () => this.querySelector('#checklistDialog').close());
-    this.querySelector('#closeUsageFileGuide').addEventListener('click', () => this.querySelector('#usageFileDialog').close());
-    this.querySelectorAll('[data-file-guide="true"]').forEach((node) => {
-      node.addEventListener('click', (event) => {
-        event.preventDefault();
-        this.querySelector('#usageFileDialog').show();
-      });
-    });
-
     const input = this.querySelector('#csvInput');
     const openPicker = () => input.click();
-    const moveToAnalyzer = () => this.showAnalyzer(true);
-    this.querySelector('#topAnalyze').addEventListener('click', moveToAnalyzer);
-    this.querySelector('#heroAnalyze').addEventListener('click', moveToAnalyzer);
     this.querySelector('#chooseCsv').addEventListener('click', openPicker);
     this.querySelector('#dropzone').addEventListener('click', openPicker);
     this.querySelector('#trySample').addEventListener('click', () => this.loadSample());
-    this.querySelector('#heroSample').addEventListener('click', () => {
-      this.showAnalyzer(false);
-      this.loadSample();
-    });
     input.addEventListener('change', () => {
       const file = input.files?.[0];
       input.value = '';
@@ -271,37 +176,31 @@ class MudBuddyApp extends HTMLElement {
     });
   }
 
-  showAnalyzer(focusAction = false) {
-    this.classList.add('has-opened-analyzer');
-    this.querySelector('.upload-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    if (focusAction) {
-      window.setTimeout(() => this.querySelector('#chooseCsv')?.focus(), 320);
-    }
-  }
-
   setUploadState(status, progress = 0, isError = false) {
     const statusNode = this.querySelector('#uploadStatus');
     statusNode.textContent = status;
     statusNode.classList.toggle('is-error', isError);
-    this.querySelector('#uploadProgress').value = progress;
+    const progressBar = this.querySelector('#uploadProgress');
+    progressBar.value = progress;
+    progressBar.hidden = progress === 0 || progress === 1;
   }
 
   async analyzeFile(file) {
     const request = ++this.analysisRequest;
     if (/\.xlsx?$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
-      this.setUploadState('Choose CSV in My Water Report, then open that CSV here.', 0, true);
+      this.setUploadState('Choose the file EBMUD gives you (a CSV file) under “Billing Period Data” in My Water Report.', 0, true);
       return;
     }
     const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
     if (!pdf && !/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-      this.setUploadState('That does not look like EBMUD usage data. Please choose the billing usage export from EBMUD.', 0, true);
+      this.setUploadState('Choose the water use file from EBMUD because Mud Buddy cannot read this kind of file.', 0, true);
       return;
     }
     if (file.size > MAX_USAGE_BYTES) {
       this.setUploadState(TOO_LARGE, 0, true);
       return;
     }
-    this.setUploadState('Reading the selected usage file locally in your browser...', 0.35);
+    this.setUploadState('Please wait while Mud Buddy reads your file in this browser.', 0.35);
     let text;
     try {
       if (pdf) {
@@ -313,8 +212,8 @@ class MudBuddyApp extends HTMLElement {
     } catch {
       if (request === this.analysisRequest) {
         const message = pdf
-          ? 'Could not read an EBMUD billing table in that PDF. Choose CSV in My Water Report and try again.'
-          : 'Could not read that usage file.';
+          ? 'Choose the file from “Billing Period Data” in My Water Report because Mud Buddy could not read the billing table in this saved copy.'
+          : 'Download the water use file from EBMUD again because Mud Buddy could not open this copy.';
         this.showUploadError(new Error(message));
       }
       return;
@@ -324,14 +223,14 @@ class MudBuddyApp extends HTMLElement {
 
   async loadSample() {
     const request = ++this.analysisRequest;
-    this.setUploadState('Loading a sample report...', 0.3);
+    this.setUploadState('Please wait while Mud Buddy opens the sample report.', 0.3);
     try {
       const response = await fetch('examples/sample-ebmud-usage.csv', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Sample usage file was not available. Try the sample report instead.');
+      if (!response.ok) throw new Error('Sample unavailable');
       const text = await response.text();
       if (request === this.analysisRequest) this.analyzeCsvText(text, { sample: true });
-    } catch (error) {
-      if (request === this.analysisRequest) this.showUploadError(error);
+    } catch {
+      if (request === this.analysisRequest) this.showUploadError(new Error('Choose “Try sample report” again or pick your own water use file.'));
     }
   }
 
@@ -344,8 +243,7 @@ class MudBuddyApp extends HTMLElement {
   }
 
   analyzeCsvText(text, options) {
-    this.showAnalyzer(false);
-    this.setUploadState('Analyzing water-use patterns locally...', 0.72);
+    this.setUploadState('Please wait while Mud Buddy looks for patterns in your water use.', 0.72);
     const parsed = parseEbmudCsv(text, { maxRows: MAX_CSV_ROWS + 1 });
     const analysis = analyzeWaterUse(parsed.rows, parsed.invalidRows, parsed.warnings);
     this.lastShareText = buildShareText(analysis);
@@ -359,43 +257,43 @@ class MudBuddyApp extends HTMLElement {
     this.querySelectorAll('[data-copy-summary="true"]').forEach((node) => {
       node.addEventListener('click', () => this.copyShareSummary());
     });
-    this.setUploadState('Report ready. Your usage file was analyzed in this browser.', 1);
+    this.setUploadState('Your report is ready to read below.', 1);
     this.querySelector('#browserReport').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async shareReport() {
-    const text = this.lastShareText || 'Mud Buddy helped me turn EBMUD usage data into practical water-saving checks. Runs locally in the browser. Not affiliated with EBMUD.';
+    const text = this.lastShareText || buildShareText();
     try {
       if (navigator.share) {
         await navigator.share({
-          title: 'Mud Buddy water-saving hunt',
+          title: 'Mud Buddy water use summary',
           text,
           url: window.location.href
         });
-        this.setUploadState('Share sheet opened. Public-safe summary only.', 1);
+        this.setUploadState('Choose “Share summary” again to send it somewhere else.', 1);
         return;
       }
-      await this.copyShareSummary('Share text copied. Public-safe summary only.');
+      await this.copyShareSummary();
     } catch (error) {
       if (error?.name === 'AbortError') return;
-      await this.copyShareSummary('Share was not available, so the summary was copied instead.');
+      await this.copyShareSummary();
     }
   }
 
-  async copyShareSummary(message = 'Share text copied. Public-safe summary only.') {
-    const text = this.lastShareText || 'Mud Buddy helped me turn EBMUD usage data into practical water-saving checks. Runs locally in the browser. Not affiliated with EBMUD.';
+  async copyShareSummary() {
+    const text = this.lastShareText || buildShareText();
     try {
       await navigator.clipboard.writeText(text);
-      this.setUploadState(message, 1);
+      this.setUploadState('Paste the copied summary wherever you want to share it.', 1);
     } catch {
-      this.setUploadState('Copy was blocked by the browser. You can still print or save the report as a PDF.', 1, true);
+      this.setUploadState('Choose “Print or save a copy” for yourself if your browser won’t copy the summary.', 1, true);
     }
   }
 
   showUploadError(error) {
     this.querySelector('#browserReport').replaceChildren();
     this.classList.remove('has-browser-report');
-    this.setUploadState(error instanceof Error ? error.message : 'Could not analyze that usage file.', 0, true);
+    this.setUploadState(error instanceof Error ? error.message : 'Choose the water use file from EBMUD again to try another report.', 0, true);
   }
 }
 
