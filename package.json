@@ -18,7 +18,7 @@
     "package:public": "node scripts/run_python.mjs scripts/package_public_site.py",
     "validate:build": "npm run generate:sample && npm run test:synthetic-source-policy && npm run generate:synthetic && npm run generate:visuals && npm run build && npm run package:public",
     "validate:unit": "npm run test:csv-parser && npm run test:js-python-parity && npm run test:synthetic-report-results && npm run test:synthetic && npm run test:data-contract",
-    "validate:browser": "npm run test:landing && npm run test:editorial-contract && npm run test:browser-upload && npm run test:browser-upload-synthetic && npm run test:browser-upload-errors && npm run test:browser-upload-privacy && npm run test:browser-upload-network && npm run test:sample-data-network && npm run test:browser-golden-e2e && npm run test:report && npm run test:print && npm run test:browser-flow && npm run test:browser-flow-safety && npm run test:privacy && npm run test:csv-provision && npm run test:subpath",
+    "validate:browser": "npm run test:landing && npm run test:editorial-contract && npm run test:browser-upload && npm run test:browser-upload-synthetic && npm run test:browser-upload-errors && npm run test:browser-upload-privacy && npm run test:browser-upload-network && npm run test:pdf-ingest && npm run test:sample-data-network && npm run test:browser-golden-e2e && npm run test:report && npm run test:print && npm run test:browser-flow && npm run test:browser-flow-safety && npm run test:privacy && npm run test:csv-provision && npm run test:subpath",
     "validate:docs-package": "npm run test:docs && npm run test:docs-links && npm run test:redaction && npm run test:redaction-fixtures && npm run test:package-policy",
     "validate": "npm run validate:build && npm run validate:unit && npm run validate:browser && npm run validate:docs-package",
     "test:subpath": "node tests/subpath-smoke.mjs",
@@ -42,6 +42,7 @@
     "test:browser-upload": "node tests/browser-upload-analysis.mjs",
     "test:browser-upload-privacy": "node tests/browser-upload-privacy.mjs",
     "test:browser-upload-network": "node tests/browser-upload-network.mjs",
+    "test:pdf-ingest": "node tests/browser-pdf-ingest.mjs",
     "test:js-python-parity": "node tests/js-python-parity.mjs",
     "test:browser-upload-synthetic": "node tests/browser-upload-synthetic-matrix.mjs",
     "test:browser-upload-errors": "node tests/browser-upload-dragdrop-and-errors.mjs",
@@ -51,6 +52,7 @@
   },
   "dependencies": {
     "@material/web": "^2.4.0",
+    "pdfjs-dist": "^6.5.438",
     "vite": "^7.2.7"
   },
   "devDependencies": {

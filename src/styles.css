@@ -280,6 +280,9 @@ p { color: var(--muted); font-size: 16px; line-height: 1.55; }
 .dropzone strong { display: block; max-width: 320px; color: var(--ink); font-size: clamp(23px, 2.2vw, 30px); line-height: 1.05; letter-spacing: -.03em; }
 .dropzone span:last-child { color: var(--muted); font-weight: 750; }
 .upload-actions { margin-top: var(--space-lg); }
+.paste-csv { margin-top: var(--space-md); color: var(--reservoir); font-size: 14px; font-weight: 750; }
+.paste-csv summary { cursor: pointer; }
+.paste-csv textarea { width: 100%; margin-top: var(--space-sm); padding: var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-sm); font: inherit; }
 .local-proof {
   display: grid;
   grid-template-columns: 38px 1fr;
