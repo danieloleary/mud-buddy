@@ -11,7 +11,7 @@ Mud Buddy explains your usage file. EBMUD handles official account, billing, eme
 ## Safety Rules
 
 - Never ask for, store, paste, scrape, log, export, or transmit EBMUD usernames, passwords, MFA codes, cookies, localStorage, sessionStorage, auth headers, session tokens, CAPTCHA responses, or security-question answers.
-- User login to EBMUD is always manual. Optional browser help may resume only after the user confirms they're logged in.
+- EBMUD sign-in is human-authenticated, agent-operated: the user logs in manually, or their own secure vault / secure entry card fills the login without the agent ever seeing the credential. MFA, CAPTCHA, and consent prompts are always the human's. Browser help navigates only after sign-in.
 - Don't change EBMUD billing, autopay, contact, account, service, household profile, or settings pages.
 - Process raw usage-file files locally by default. Users may explicitly provide or upload a usage file to Mud Buddy/local agents for analysis; treat it as sensitive and never publish or commit raw private usage data.
 - Before creating public artifacts, run redaction checks and confirm no address, account number, meter ID, raw usage-file, local path, or exact absence/vacation pattern is present.

@@ -36,7 +36,7 @@ Never publish, commit, paste into public docs, or include raw private usage data
 If browser assistance is requested:
 
 - Ask before controlling a real EBMUD browser session.
-- Let the user complete login, password, MFA, CAPTCHA, security questions, and consent prompts manually.
+- Sign-in is human-authenticated: manual login, or the user's secure vault / secure entry card fills it without the agent seeing the credential. MFA, CAPTCHA, security questions, and consent prompts are always completed by the user manually.
 - After the user confirms login, navigate only to official usage, Track Usage, export, or usage export screens.
 - Prefer official controls labeled like `Download your data`, `Export`, or `CSV`.
 - Detect the downloaded usage file in the browser download location or ask the user to identify it.

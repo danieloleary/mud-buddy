@@ -4,7 +4,7 @@ Mud Buddy can work well with Claude Code, Codex, and Lovable when the instructio
 
 Copy-paste safety rule for every tool:
 
-> Work locally. Do not ask for, store, paste, scrape, log, export, or transmit EBMUD usernames, passwords, MFA codes, cookies, localStorage, sessionStorage, auth headers, session tokens, CAPTCHA responses, account numbers, meter IDs, service addresses, or raw private usage file rows in public artifacts. Ask before controlling a real browser. The user logs into EBMUD manually. Generate private local reports first. Use `--public` and redaction scans before sharing.
+> Work locally. Do not ask for, store, paste, scrape, log, export, or transmit EBMUD usernames, passwords, MFA codes, cookies, localStorage, sessionStorage, auth headers, session tokens, CAPTCHA responses, account numbers, meter IDs, service addresses, or raw private usage file rows in public artifacts. Ask before controlling a real browser. Sign-in is human-authenticated: the user logs in manually, or their secure vault fills the login without the agent seeing the credential. Generate private local reports first. Use `--public` and redaction scans before sharing.
 
 Mud Buddy explains your usage file. EBMUD handles official account, billing, emergency, rebate, conservation, outage, pressure, assistance, and water-quality actions.
 
@@ -23,7 +23,7 @@ Useful Claude Code commands when appropriate: `/doctor`, `/debug`, `/diff`, and 
 Paste this into Codex after opening the repo:
 
 ```text
-Follow AGENTS.md. Use the ebmud-buddy skill when available. Help me analyze an EBMUD usage file I explicitly provide or ask you to locate after manual login. Never ask for or handle credentials, MFA, CAPTCHA, cookies, localStorage, sessionStorage, auth headers, or session tokens. Ask before real browser control. After I log in manually, navigate only to usage, Track Usage, export, or usage-file download screens. Ask before processing the downloaded usage file. Generate a private report first with: python scripts/generate_report.py "path/to/your-ebmud-export.csv" --out "generated/my-private-report". For public output, use --public and run npm run test:redaction. Before release, run npm run validate.
+Follow AGENTS.md. Use the ebmud-buddy skill when available. Help me analyze an EBMUD usage file I explicitly provide or ask you to locate after human-authenticated sign-in. Never ask for or handle credentials, MFA, CAPTCHA, cookies, localStorage, sessionStorage, auth headers, or session tokens. Ask before real browser control. After sign-in (manual, or my secure vault fills it without you seeing the credential), navigate only to usage, Track Usage, export, or usage-file download screens. Ask before processing the downloaded usage file. Generate a private report first with: python scripts/generate_report.py "path/to/your-ebmud-export.csv" --out "generated/my-private-report". For public output, use --public and run npm run test:redaction. Before release, run npm run validate.
 ```
 
 ## Lovable
