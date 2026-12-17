@@ -64,7 +64,7 @@ Water usage can reveal household routines, so the default workflow is intentiona
 - No Mud Buddy account is required.
 - Mud Buddy doesn't display the private filename, account number, meter ID, raw usage file rows, or local file path in the browser report.
 - Don't paste EBMUD credentials into Codex, Claude Code, Lovable, or any chat tool.
-- Optional browser help starts only after you log into EBMUD manually.
+- Optional browser help is human-authenticated: you log in yourself, or your own secure vault fills the login without the agent seeing your password. The agent only drives after sign-in.
 - Public sharing should use `--public`; `--redact` removes direct identifiers but isn't full anonymization.
 
 ![Synthetic public sharing checklist](public/assets/public-sharing-checklist-card.svg)

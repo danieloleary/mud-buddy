@@ -1,6 +1,6 @@
 ---
 name: ebmud-buddy
-description: Analyze EBMUD water usage exports and create clear driver-focused summaries or visual reports. Use when Codex is asked to inspect East Bay Municipal Utility District / EBMUD billing usage data, water consumption files with CCF or gallons-per-day columns, WaterScore trends, irrigation seasonality, household baseline changes, leak/fixture clues, or to generate a scrollable water-usage report for a home.
+description: Grab and analyze EBMUD water usage. Use when asked to fetch a household's EBMUD usage ("go grab my water usage", "check my water bill"), inspect East Bay Municipal Utility District / EBMUD billing usage data, water consumption files with CCF or gallons-per-day columns, WaterScore trends, irrigation seasonality, household baseline changes, leak/fixture clues, or to generate a scrollable water-usage report for a home.
 ---
 
 # EBMUD Buddy
@@ -40,6 +40,24 @@ Open `index.html` from the output folder. If the user asks to publish it, genera
 7. Recommend low-cost diagnostic checks before expensive fixes: toilet dye tests, meter test with irrigation off, controller schedule audit, irrigation inspection, then redesign.
 
 For browser-assisted account workflows, read `references/browser_workflow.md` before opening or controlling an EBMUD portal tab.
+
+## Grab My Water Usage (agent fetch)
+
+When the user says "go grab my water usage" and has no file handy, fetch it for
+them. Normal people do not know what a CSV is; do the clicking, hand back plain
+English. The full verified click path, storage rules, digest rules, and cadence
+by meter type live in `references/browser_workflow.md`. The short version:
+ebmud.com > Customers > Your account > See Your Water Report, human-authenticated
+sign-in (manual, or the user's secure vault fills it; the agent never sees the
+password; MFA is always the human's), then WaterSmart Settings (gear) >
+Download Your Data > Download. The Track page has no download button; do not
+hunt there. Store the raw file append-only in the household's own storage under
+a renamed file (the downloaded name contains the account number), parse it, and
+report pattern clues: normal use, seasonal pattern, peak, what changed, first
+checks. Educate and entertain; never shame, never diagnose. Manual meters get
+new data about every two months; smart meters (Hourly tab) can check monthly.
+This skill folder is the canonical copy of the Mud Buddy agent instructions;
+agent-specific mirrors should point here.
 
 ## Interpretation Defaults
 

@@ -36,7 +36,7 @@ Before sharing a report publicly, confirm it includes:
 
 ## Browser-Assisted Workflow
 
-If Codex helps download data from EBMUD, the user logs in manually. Codex should only control the browser after login and only to find the official usage export/download flow. If the portal changes or a sensitive page is unclear, stop and download the usage file manually.
+If an agent helps download data from EBMUD, sign-in is human-authenticated: the user logs in manually, or their own secure vault fills the login without the agent seeing the credential. The agent should only control the browser after login and only to find the official usage export/download flow. If the portal changes or a sensitive page is unclear, stop and download the usage file manually.
 
 ## Limitations
 

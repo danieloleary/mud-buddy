@@ -13,7 +13,7 @@
 - Launch Mud Buddy as a browser-local homeowner app for EBMUD customers.
 - Keep the primary promise simple: analyze EBMUD usage data in the browser, get a private water-use report, and know what to check next.
 - Keep the millions-of-gallons mission framed as helped-save or potential savings, not verified EBMUD conservation totals.
-- Keep real EBMUD access manual-login-only; Mud Buddy never handles credentials or session material.
+- Keep real EBMUD access human-authenticated (manual login or the user's secure vault); Mud Buddy never handles credentials or session material.
 - Keep partner language conservative: no official, approved, endorsed, partner, or co-branded wording unless EBMUD authorizes it in writing.
 
 ## Near Term After Launch
