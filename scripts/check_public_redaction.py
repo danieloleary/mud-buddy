@@ -66,6 +66,18 @@ def is_allowed_image(rel: str) -> bool:
     return False
 
 
+def original_pdfjs_asset(path: Path, rel: str) -> str:
+    match = re.fullmatch(r"assets/(pdf(?:\.worker)?\.min)-[\w-]+\.mjs", rel)
+    if not match:
+        return ""
+    name = match[1]
+    upstream = Path(__file__).resolve().parents[1] / "node_modules" / "pdfjs-dist" / "build" / f"{name}.mjs"
+    try:
+        return name if path.read_bytes() == upstream.read_bytes() else ""
+    except OSError:
+        return ""
+
+
 def scan_file(path: Path, root: Path, failures: list[str]) -> None:
     rel = path.relative_to(root).as_posix()
     lower = path.name.lower()
@@ -98,11 +110,17 @@ def scan_file(path: Path, root: Path, failures: list[str]) -> None:
     for literal in FORBIDDEN_LITERALS:
         if literal.lower() in hay:
             failures.append(f"forbidden literal {literal!r} in {rel}")
+    # Permit specific false positives in byte-identical PDF.js assets only.
+    pdfjs = original_pdfjs_asset(path, rel)
     for name, pattern in PATTERNS:
+        if pdfjs and (name == "account_like_id" or (pdfjs == "pdf.worker.min" and name == "email")):
+            continue
         if pattern.search(text):
             failures.append(f"{name} pattern in {rel}")
     if not should_allow_session_terms(path):
         for name, pattern in SESSION_PATTERNS:
+            if pdfjs and name == "password":
+                continue
             if pattern.search(text):
                 failures.append(f"session/credential term {name} outside safety docs in {rel}")
 

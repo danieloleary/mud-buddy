@@ -43,6 +43,14 @@ await expectFail('windows-path', (dir) => fs.writeFile(path.join(dir, 'index.htm
 await expectFail('posix-path', (dir) => fs.writeFile(path.join(dir, 'index.html'), '/Users/somebody/Downloads/private.csv'));
 await expectFail('email-phone-address', (dir) => fs.writeFile(path.join(dir, 'index.html'), 'owner@example.com 510-555-1212 12345 Private Road'));
 await expectFail('account-id', (dir) => fs.writeFile(path.join(dir, 'index.html'), 'Account 12345678901'));
+await expectFailMessage('modified-pdfjs-worker', async (dir) => {
+  const assets = path.join(dir, 'assets');
+  const name = 'pdf.worker.min-fixture.mjs';
+  const upstream = path.join(root, 'node_modules', 'pdfjs-dist', 'build', 'pdf.worker.min.mjs');
+  await fs.mkdir(assets);
+  await fs.copyFile(upstream, path.join(assets, name));
+  await fs.appendFile(path.join(assets, name), '\n// Synthetic ID 12345678901\n');
+}, 'account_like_id pattern in assets/pdf.worker.min-fixture.mjs');
 await expectFail('tokens', (dir) => fs.writeFile(path.join(dir, 'index.html'), 'sk-thisisafakekeywithmorethan20chars ghp_thisisafakegithubtoken000000'));
 await expectFail('raw-csv-html', (dir) => fs.writeFile(path.join(dir, 'index.html'), 'Reading Date,Days in Read Period,CCF,Customer GPD,Average Households GPD,Top 20% GPD\nPUBLIC-TEST,2026-01-01,30,10,200,190,100\nPUBLIC-TEST,2026-02-01,30,11,210,190,100\n'));
 await expectFail('browser-artifacts', async (dir) => { await fs.writeFile(path.join(dir, 'trace.har'), '{}'); await fs.writeFile(path.join(dir, 'video.webm'), 'x'); });

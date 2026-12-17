@@ -14,8 +14,9 @@ import { analyzeWaterUse } from './water-analysis.js';
 import { buildShareText, renderBrowserReport } from './browser-report.js';
 import { landingResources } from './official-resources.js';
 
-const MAX_CSV_BYTES = 5 * 1024 * 1024;
+const MAX_USAGE_BYTES = 5 * 1024 * 1024;
 const MAX_CSV_ROWS = 5000;
+const TOO_LARGE = 'That usage file is too large for the browser app. Please use an EBMUD billing usage export under 5 MB.';
 
 const resourceCards = landingResources.map((item) => `
   <a class="resource-card material-card" href="${item.href}" target="_blank" rel="noreferrer">
@@ -28,6 +29,7 @@ const resourceCards = landingResources.map((item) => `
 
 class MudBuddyApp extends HTMLElement {
   lastShareText = '';
+  analysisRequest = 0;
 
   connectedCallback() {
     this.render();
@@ -81,17 +83,21 @@ class MudBuddyApp extends HTMLElement {
                 <md-icon-button aria-label="Open privacy boundary" id="openChecklist"><span class="icon-glyph" aria-hidden="true" data-icon="shield"></span></md-icon-button>
               </div>
               <md-divider></md-divider>
-              <input id="csvInput" class="sr-only-file" type="file" accept=".csv,text/csv" />
+              <input id="csvInput" class="sr-only-file" type="file" accept=".csv,.pdf,text/csv,application/pdf" />
               <button class="dropzone" id="dropzone" type="button">
                 <span class="icon-glyph" aria-hidden="true" data-icon="upload_file"></span>
                 <strong>Drop your EBMUD usage data here</strong>
-                <span>or choose the file you downloaded from EBMUD</span>
+                <span>or choose a CSV or PDF from My Water Report</span>
               </button>
               <div class="upload-actions">
                 <md-filled-button id="chooseCsv">Choose usage file</md-filled-button>
                 <md-filled-tonal-button id="trySample">Try sample report</md-filled-tonal-button>
                 <md-text-button data-file-guide="true">Where do I get this file?</md-text-button>
               </div>
+              <details class="paste-csv">
+                <summary>Paste CSV</summary>
+                <textarea id="pasteCsv" rows="2" aria-label="Paste billing CSV text" placeholder="Paste your billing CSV here" autocomplete="off" spellcheck="false"></textarea>
+              </details>
               <div class="local-proof" id="privacy">
                 <span class="icon-glyph" aria-hidden="true" data-icon="verified_user"></span>
                 <p>Runs in this browser. Your usage file is not uploaded, stored, or added to the URL. Not affiliated with EBMUD.</p>
@@ -234,10 +240,21 @@ class MudBuddyApp extends HTMLElement {
       this.showAnalyzer(false);
       this.loadSample();
     });
-    input.addEventListener('change', async () => {
+    input.addEventListener('change', () => {
       const file = input.files?.[0];
-      if (file) await this.analyzeFile(file);
       input.value = '';
+      if (file) this.analyzeFile(file);
+    });
+
+    const pasteInput = this.querySelector('#pasteCsv');
+    pasteInput.addEventListener('beforeinput', (event) => event.preventDefault());
+    pasteInput.addEventListener('input', () => { pasteInput.value = ''; });
+    pasteInput.addEventListener('paste', (event) => {
+      event.preventDefault();
+      this.analysisRequest += 1;
+      const text = event.clipboardData?.getData('text/plain') ?? '';
+      if (new Blob([text]).size > MAX_USAGE_BYTES) this.setUploadState(TOO_LARGE, 0, true);
+      else this.analyzeUploadCsv(text);
     });
 
     const dropzone = this.querySelector('#dropzone');
@@ -270,30 +287,57 @@ class MudBuddyApp extends HTMLElement {
   }
 
   async analyzeFile(file) {
-    if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
+    const request = ++this.analysisRequest;
+    if (/\.xlsx?$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+      this.setUploadState('Choose CSV in My Water Report, then open that CSV here.', 0, true);
+      return;
+    }
+    const pdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    if (!pdf && !/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
       this.setUploadState('That does not look like EBMUD usage data. Please choose the billing usage export from EBMUD.', 0, true);
       return;
     }
-    if (file.size > MAX_CSV_BYTES) {
-      this.setUploadState('That usage file is too large for the browser app. Please use an EBMUD billing usage export under 5 MB.', 0, true);
+    if (file.size > MAX_USAGE_BYTES) {
+      this.setUploadState(TOO_LARGE, 0, true);
       return;
     }
     this.setUploadState('Reading the selected usage file locally in your browser...', 0.35);
+    let text;
     try {
-      const text = await file.text();
-      this.analyzeCsvText(text, { sample: false });
-    } catch (error) {
-      this.showUploadError(error);
+      if (pdf) {
+        const { extractPdfAsCsvText } = await import('./ebmud-pdf.js');
+        text = await extractPdfAsCsvText(await file.arrayBuffer());
+      } else {
+        text = await file.text();
+      }
+    } catch {
+      if (request === this.analysisRequest) {
+        const message = pdf
+          ? 'Could not read an EBMUD billing table in that PDF. Choose CSV in My Water Report and try again.'
+          : 'Could not read that usage file.';
+        this.showUploadError(new Error(message));
+      }
+      return;
     }
+    if (request === this.analysisRequest) this.analyzeUploadCsv(text);
   }
 
   async loadSample() {
+    const request = ++this.analysisRequest;
     this.setUploadState('Loading a sample report...', 0.3);
     try {
       const response = await fetch('examples/sample-ebmud-usage.csv', { cache: 'no-store' });
       if (!response.ok) throw new Error('Sample usage file was not available. Try the sample report instead.');
       const text = await response.text();
-      this.analyzeCsvText(text, { sample: true });
+      if (request === this.analysisRequest) this.analyzeCsvText(text, { sample: true });
+    } catch (error) {
+      if (request === this.analysisRequest) this.showUploadError(error);
+    }
+  }
+
+  analyzeUploadCsv(text) {
+    try {
+      this.analyzeCsvText(text, { sample: false });
     } catch (error) {
       this.showUploadError(error);
     }
