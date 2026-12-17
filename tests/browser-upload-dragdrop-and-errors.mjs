@@ -50,21 +50,21 @@ try {
   const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
   await page.goto(url);
   await page.locator('#csvInput').setInputFiles(wrongType);
-  await expectStatus(page, 'does not look like EBMUD usage data');
+  await expectStatus(page, 'Choose the water use file from EBMUD because Mud Buddy cannot read this kind of file.');
   await page.locator('#csvInput').setInputFiles(empty);
-  await expectStatus(page, 'does not include enough rows');
+  await expectStatus(page, 'Choose a water use file from EBMUD with at least one bill in it.');
   await page.locator('#csvInput').setInputFiles(missing);
-  await expectStatus(page, 'Missing required EBMUD column');
+  await expectStatus(page, 'Choose the original water use file from EBMUD so Mud Buddy has the dates and water use numbers it needs.');
   await page.locator('#csvInput').setInputFiles(allInvalid);
-  await expectStatus(page, 'No valid EBMUD usage rows');
+  await expectStatus(page, 'Download the water use file from EBMUD again because Mud Buddy could not read any bills in this copy.');
   await page.locator('#csvInput').setInputFiles(allZero);
-  await expectStatus(page, 'No positive water usage values');
+  await expectStatus(page, 'Check My Water Report and choose a file that shows some water used.');
   await page.locator('#csvInput').setInputFiles(tooLarge);
-  await expectStatus(page, 'too large');
+  await expectStatus(page, 'Choose a smaller water use file from EBMUD (5 MB or less), or try the sample report.');
   await page.locator('#csvInput').setInputFiles(tooManyRows);
-  await expectStatus(page, 'too many rows');
+  await expectStatus(page, 'Choose a shorter water use file from EBMUD with up to 5,000 billing entries.');
   await page.locator('#csvInput').setInputFiles(quoted);
-  await page.getByRole('heading', { name: 'Your water-saving briefing is ready.' }).waitFor({ timeout: 6000 });
+  await page.getByRole('heading', { name: 'Your water use report is ready.' }).waitFor({ timeout: 6000 });
   let reportText = await page.locator('[data-testid="browser-report"]').innerText();
   if (!reportText.toLowerCase().includes('row skipped') || !reportText.includes('1')) throw new Error('Quoted/N/A fixture did not render invalid-row note');
 
@@ -77,7 +77,7 @@ try {
   await page.dispatchEvent('#dropzone', 'drop', { dataTransfer });
   await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Normal daily use estimate'), null, { timeout: 6000 });
   reportText = await page.locator('[data-testid="browser-report"]').innerText();
-  if (!reportText.toLowerCase().includes('usage file analyzed locally')) throw new Error('Drag/drop valid usage file did not recover to uploaded report');
+  if (!reportText.toLowerCase().includes('made from your water use file')) throw new Error('Drag/drop valid usage file did not recover to uploaded report');
   await browser.close();
   console.log('browser-upload-dragdrop-and-errors: OK drag/drop, invalid inputs, limits, quoted usage file, N/A, and recovery');
 } finally {

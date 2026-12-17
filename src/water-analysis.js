@@ -39,8 +39,8 @@ function gallonsForDays(value, days) {
 
 function formatGallons(value) {
   const rounded = Math.max(0, Math.round(value));
-  if (rounded >= 1000000) return `${round(rounded / 1000000, 1)}M gallons`;
-  if (rounded >= 1000) return `${Math.round(rounded / 1000).toLocaleString()}k gallons`;
+  if (rounded >= 1000000) return `${round(rounded / 1000000, 1)} million gallons`;
+  if (rounded >= 1000) return `${(Math.round(rounded / 1000) * 1000).toLocaleString()} gallons`;
   return `${rounded.toLocaleString()} gallons`;
 }
 
@@ -93,7 +93,7 @@ function computeWaterMetrics(rows, invalidRows) {
   const estimatedReadDays = Number.isFinite(peak.days) && peak.days > 0 ? peak.days : 30;
   const peakExcessGallons = gallonsForDays(Math.max(0, peakDelta), estimatedReadDays);
   const outdoorOpportunityGallons = gallonsForDays(seasonalLift * 0.25, 150);
-  const dataQualityNote = `${rows.length} usable billing period${rows.length === 1 ? '' : 's'}; ${invalidRows.length} skipped row${invalidRows.length === 1 ? '' : 's'}.`;
+  const dataQualityNote = `${rows.length} billing period${rows.length === 1 ? '' : 's'} read and ${invalidRows.length} line${invalidRows.length === 1 ? '' : 's'} skipped.`;
 
   return {
     baselineGpd,
@@ -185,7 +185,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       icon: 'query_stats',
       priority: 55,
       title: 'This is a short snapshot.',
-      text: 'There is enough data for a first read, but not enough history for a confident trend. Treat the result as a starting hypothesis.'
+      text: 'These bills give you a first look at your water use. Add more bills to see whether a pattern lasts.'
     });
   }
 
@@ -194,14 +194,14 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       icon: 'yard',
       priority: 100 + Math.min(25, seasonalLift / 8),
       title: 'Outdoor watering is the first thing to check.',
-      text: `${peakSeasonOutdoor ? `The peak lands in ${peak.season.toLowerCase()}` : 'Warm-season use stands out'}, and warmer-season use averages about ${seasonalLift} GPD above winter/spring. Translation: the yard is not convicted, but it is standing next to the hose with wet shoes.`
+      text: `${peakSeasonOutdoor ? `Your highest use was in ${peak.season.toLowerCase()}` : 'Water use in the warm months stands out'}. In the warmer months you used about ${seasonalLift} more gallons per day than in winter and spring. Compare those bills with when you watered outside.`
     });
   } else {
     insights.push({
       icon: 'home',
       priority: 45,
-      title: 'Outdoor watering is not the obvious driver.',
-      text: 'Compare routines, guests, laundry, showers, fixtures, and read-period length before blaming the yard.'
+      title: 'Look at changes around the home.',
+      text: 'Compare the bills with changes in routines, guests, laundry, showers, or plumbing, and check how many days each bill covers.'
     });
   }
 
@@ -210,28 +210,28 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       icon: 'plumbing',
       priority: 95 + Math.min(20, Math.abs(baselineChange) / 8),
       title: 'Normal daily use is rising.',
-      text: `Later periods average about ${Math.round(Math.abs(baselineChange))} GPD higher than earlier periods. Slow creep is where tiny villains hide: a toilet flapper, an irrigation valve, a new routine, or one zone quietly doing overtime.`
+      text: `Recent bills show about ${Math.round(Math.abs(baselineChange))} more gallons per day than earlier bills. A change in routine, a toilet valve, or a sprinkler running longer than usual is worth checking.`
     });
   } else if (warmerSeasonIncrease) {
     insights.push({
       icon: 'query_stats',
       priority: 90,
       title: 'Recent warmer-season use is higher.',
-      text: 'Cooler-season use stayed close to earlier levels. Compare the timing of the warmer-period increase with changes at home or outdoors.'
+      text: 'Use in the cooler months stayed about the same. Compare your warmer-month bills with changes at home or outdoors.'
     });
   } else if (baselineDropping) {
     insights.push({
       icon: 'task_alt',
       priority: 70 + Math.min(18, Math.abs(baselineChange) / 10),
       title: 'Usage is lower than earlier periods.',
-      text: 'Something improved. Capture the recipe: fixture repairs, controller settings, travel, landscaping, or new habits. If it saved water once, it can probably save water again.'
+      text: 'Think about what changed around then, such as plumbing repairs, sprinkler settings, travel, landscaping, or new habits.'
     });
   } else {
     insights.push({
       icon: 'query_stats',
       priority: 42,
       title: 'Normal daily use looks steady.',
-      text: 'No dramatic step-change stands out. That is good news: the money hunt should focus on the highest periods and known household or yard changes instead of chasing ghosts.'
+      text: 'Start with the bills that show the most water use and think about what changed at home or in the yard at the time.'
     });
   }
 
@@ -240,7 +240,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       icon: 'tune',
       priority: 68,
       title: 'The pattern jumps around.',
-      text: 'Big swings between billing periods usually mean "something changed." Think controller edits, travel/guests, repairs, unusual weather, read-period length, or an intermittent fixture/irrigation issue.'
+      text: 'Water use varies quite a bit between bills. Look for changes in sprinkler settings, travel, guests, repairs, weather, the number of days in each bill, or plumbing problems that come and go.'
     });
   }
 
@@ -249,7 +249,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       icon: 'speed',
       priority: 62,
       title: 'Usage is unusually flat.',
-      text: 'A very flat pattern can be normal, but if real life was chaotic and the line is suspiciously smooth, compare read periods and meter behavior.'
+      text: 'Steady use can be normal. If your routines changed and the bills stayed about the same, check how many days each bill covers and watch how your water meter moves.'
     });
   }
 
@@ -258,7 +258,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       icon: 'groups',
       priority: 58 + Math.min(18, (peerRatio - 1) * 40),
       title: 'Usage runs above the file benchmark.',
-      text: 'The benchmark in the usage file is context, not a grade. Household size, people home during the day, irrigation, and fixture issues can all move this number.'
+      text: 'The file benchmark gives you context from other households. Household size, people home during the day, outdoor watering, and plumbing can all affect water use.'
     });
   }
   insights.sort((a, b) => b.priority - a.priority);
@@ -266,37 +266,37 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   const confidence = hasPartialData || invalidRows.length + warnings.length >= 3
     ? {
         label: 'Limited',
-        reason: 'There is enough to form a first hypothesis, but not enough clean history to treat any pattern as settled.'
+        reason: 'Use these first clues to decide what to check as you get more bills.'
       }
     : rows.length >= 12 && !warnings.length && invalidRows.length === 0
       ? {
           label: 'Useful',
-          reason: 'The usage file has enough clean billing periods for practical pattern clues and next checks.'
+          reason: 'There are enough bills here to look for patterns in your water use.'
         }
       : {
           label: 'Usable',
-          reason: 'The usage file is good enough for a homeowner read, but household context still matters.'
+          reason: 'Compare these patterns with what changed at home over the same months.'
         };
 
   const evidencePoints = [
     {
-      label: 'Peak vs normal',
-      value: `${formatMonth(peak.date)} is ${Math.max(0, peakDelta)} GPD above normal daily use.`
+      label: 'Highest use and usual use',
+      value: `${formatMonth(peak.date)} is ${Math.max(0, peakDelta)} gallons per day above your usual daily use.`
     },
     {
-      label: 'Outdoor signal',
+      label: 'Warmer months',
       value: seasonalLift > 0
-        ? `Summer/fall averages ${seasonalLift} GPD above winter/spring.`
-        : 'Summer/fall does not sit above winter/spring in this usage file.'
+        ? `Summer and fall average ${seasonalLift} more gallons per day than winter and spring.`
+        : 'Summer and fall use is about the same as or lower than winter and spring use in this file.'
     },
     {
-      label: 'Earlier vs. later use',
+      label: 'Earlier and later water use (gallons per day)',
       value: Math.abs(baselineChange) >= 10
-        ? `Later periods are ${signedGpd(baselineChange)} versus earlier periods.`
-        : 'Earlier and later periods are close enough to look steady.'
+        ? `Later bills show a change of ${signedGpd(baselineChange)} versus earlier bills.`
+        : 'Earlier and later bills show about the same daily use.'
     },
     {
-      label: 'Data quality',
+      label: 'What Mud Buddy could read',
       value: dataQualityNote
     }
   ];
@@ -304,109 +304,109 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   const dataStory = irrigationLikely
     ? `Warmer periods averaged ${seasonalLift} gallons per day above winter and spring. Compare that timing with outdoor watering, pool fills, or changes in who was home.`
     : baselineRising
-      ? `The story is less "big summer spike" and more "small daily creep." That is useful, because small daily creep is often testable with a dye tab, a quiet meter check, and a look at fixtures or valves.`
-      : `The story is not screaming one obvious culprit. That is still useful: compare the peak period with real-life events, then do the cheap checks before buying hardware or changing everything.`;
+      ? 'Daily use is higher on recent bills. Compare those bills with changes at home, then try a toilet dye test or see whether the meter moves with everything turned off.'
+      : 'Think about what changed around the time of the bill with the highest use, then try the simple checks below.';
 
   const savingsOpportunities = [];
   if (outdoorOpportunityGallons > 0) {
     savingsOpportunities.push({
-      title: 'Sprinkler safari jackpot',
+      title: 'Use less water in warmer months',
       gallons: formatGallons(outdoorOpportunityGallons),
-      detail: `A 25% trim on the warmer-season lift would be about ${formatGallons(outdoorOpportunityGallons)} over a long watering season.`,
-      action: 'Run each zone for 3 minutes. Hunt broken heads, misting, sidewalk watering, runoff, and mystery swamp patches before cutting plant-friendly water.'
+      detail: `Using a quarter less of the extra water from warmer months would save about ${formatGallons(outdoorOpportunityGallons)} over a long watering season.`,
+      action: 'Run each part of your sprinkler system for 3 minutes and look for broken sprinklers, mist, wet sidewalks, runoff, and soggy spots.'
     });
   }
   if (baselineOpportunityGallons > 0) {
     savingsOpportunities.push({
-      title: 'Tiny villain patrol',
+      title: 'Check for extra daily use',
       gallons: formatGallons(baselineOpportunityGallons),
-      detail: `Trimming just 25% of the daily-use creep would be about ${formatGallons(baselineOpportunityGallons)} over a year.`,
-      action: 'Do the cheap detective kit: toilet dye tests, a meter-stillness check, and a slow walk past fixtures, hose bibs, and valves. Tiny villain, tiny budget.'
+      detail: `Using a quarter less of the recent increase in daily use would save about ${formatGallons(baselineOpportunityGallons)} over a year.`,
+      action: 'Try a toilet dye test, see whether the meter moves with everything off, and check indoor and outdoor faucets and valves.'
     });
   }
   if (peakExcessGallons > 0) {
     savingsOpportunities.push({
-      title: 'Bill-spike time machine',
+      title: 'Review your highest-use bill',
       gallons: formatGallons(peakExcessGallons),
-      detail: `${formatMonth(peak.date)} sits about ${formatGallons(peakExcessGallons)} above normal for that billing period.`,
-      action: 'Rewind the calendar: heat wave, guests, new plants, controller changes, repairs, vacation, pool/spa fill, or one heroic laundry weekend. The culprit usually left footprints.'
+      detail: `Your ${formatMonth(peak.date)} bill shows about ${formatGallons(peakExcessGallons)} more than your usual use for the same number of days.`,
+      action: 'Think about weather, guests, new plants, sprinkler changes, repairs, trips, pool or hot tub fills, or extra laundry at the time.'
     });
   }
   if (!savingsOpportunities.length) {
     savingsOpportunities.push({
-      title: 'Keep the boring win',
+      title: 'Compare your next bill',
       gallons: 'steady pattern',
-      detail: 'No huge waste pocket jumps out. That is actually a win.',
-      action: 'Use this report as a baseline and compare the next bill before making big changes.'
+      detail: 'The bills so far give you a starting point for seeing whether use changes.',
+      action: 'Use this report as a starting point when you get your next bill.'
     });
   }
 
   const uncertaintyNotes = [
-    'Confirm the timing against real life: guests, kids home, travel, landscaping, repairs, rain, heat, or controller changes.',
-    'Use simple field checks before assuming a cause: irrigation walk-through, toilet dye test, and meter-stillness check.',
-    'Use official EBMUD channels for billing, emergency, pressure, outage, rebate, assistance, or water-quality questions.'
+    'Think about the timing of visits, kids home from school, trips, yard work, repairs, weather, or sprinkler changes.',
+    'Try a few checks at home, such as walking around the yard while the sprinklers run, trying a toilet dye test, or watching the water meter.',
+    'Go to EBMUD for help with bills, emergencies, water pressure, outages, rebates, assistance, or water quality.'
   ];
 
   const expertNotes = [
-    `Peak period: ${formatMonth(peak.date)} at ${Math.round(peak.gpd)} GPD, about ${Math.max(0, peakDelta)} GPD above normal daily use.`,
-    `Outdoor-season lift: ${seasonalLift} GPD above winter/spring.`,
+    `Your highest use was ${Math.round(peak.gpd)} gallons per day in ${formatMonth(peak.date)}, about ${Math.max(0, peakDelta)} more than usual.`,
+    `In warmer months, you used about ${seasonalLift} more gallons per day than in winter and spring.`,
     totalOpportunityGallons > 0
-      ? `Fast savings target: the first practical hunt is roughly ${formatGallons(totalOpportunityGallons)} (${ccfOpportunity} CCF) of potential water to investigate, not a certified savings claim.`
-      : 'GPD is an average over a billing period, not a live daily meter trace.'
+      ? `The report points to about ${formatGallons(totalOpportunityGallons)} of possible extra use to check (${ccfOpportunity} EBMUD billing units).`
+      : 'Gallons per day is an average across all the days in a bill.'
   ];
 
   const recommendedChecks = [];
   const officialCheck = 'Use EBMUD directly for billing, rebates, outages, pressure, water quality, assistance, emergency service, or official account questions.';
   if (irrigationLikely) {
-    recommendedChecks.push('Do the Sprinkler Safari: run each zone for 3 minutes and look for wet spots, broken or leaning heads, misting, weak spray, clogged drip emitters, runoff, and overspray onto pavement.');
-    recommendedChecks.push('Interrogate the controller like it has your credit card: check watering days, rain delay, start times, duplicate programs, runoff, and zones running longer than the plants need.');
+    recommendedChecks.push('Run each part of your watering system for 3 minutes and look for wet spots, broken or leaning sprinklers, weak spray, mist, clogged drip lines, and water running onto pavement.');
+    recommendedChecks.push('Check your sprinkler timer for watering days, rain delay, repeat start times, and sprinklers running longer than the plants need.');
   } else {
-    recommendedChecks.push(`Open the ${formatMonth(peak.date)} case file: guests, laundry, showers, heat, landscaping, pools/spas, travel, repairs, or any controller changes.`);
+    recommendedChecks.push(`Think about what changed around your ${formatMonth(peak.date)} bill, such as guests, laundry, showers, heat, plants, pool or hot tub fills, trips, repairs, or sprinkler settings.`);
   }
   if (baselineRising) {
-    recommendedChecks.push('Run CSI: Bathroom Edition. Do a toilet dye test, then a meter-stillness check with all water off. If the meter moves, water is sneaking somewhere.');
+    recommendedChecks.push('Try a toilet dye test, then turn off anything using water and watch the water meter. If it moves, look for more clues around toilets, faucets, and sprinklers.');
   } else if (baselineDropping) {
-    recommendedChecks.push('Bottle the magic. Write down what changed so you can repeat it: fixture repairs, controller settings, travel, landscaping, or conservation habits.');
+    recommendedChecks.push('Write down what changed so you can compare with your next bill, such as plumbing repairs, sprinkler settings, travel, landscaping, or new habits.');
   } else {
     recommendedChecks.push('Use the normal daily use estimate as your reference point when the next bill arrives.');
   }
-  if (erraticPattern) recommendedChecks.push('If the line looks like a tiny water seismograph, check controller drift, stuck valves, skipped rain delays, and one-off household chaos before assuming a permanent trend.');
-  if (flatlinePattern) recommendedChecks.push('If usage is suspiciously pancake-flat, compare read periods and consider a meter check if the pattern does not match real life.');
-  if (invalidRows.length || warnings.length) recommendedChecks.push('Review usage file notes and billing-period length before comparing one period too literally.');
+  if (erraticPattern) recommendedChecks.push('If use jumps around, check sprinkler settings, stuck valves, rain delays, and anything unusual that happened at home.');
+  if (flatlinePattern) recommendedChecks.push('If the numbers stay the same when your routines change, compare the number of days in each bill and consider checking your water meter.');
+  if (invalidRows.length || warnings.length) recommendedChecks.push('Read the file notes and check how many days each bill covers before comparing bills.');
   recommendedChecks.push(officialCheck);
 
   const shareCard = {
-    eyebrow: 'Mud Buddy water-saving hunt',
+    eyebrow: 'Mud Buddy water use summary',
     title: irrigationLikely
-      ? 'The yard is the prime suspect.'
+      ? 'Outdoor watering is worth checking.'
       : baselineRising
-        ? 'Tiny daily use is where the mystery starts.'
-        : 'I found my first water-saving checks.',
-    stat: totalOpportunityGallons > 0 ? formatGallons(totalOpportunityGallons) : `${baselineGpd} GPD`,
-    statLabel: totalOpportunityGallons > 0 ? 'potential water to investigate' : 'normal daily use estimate',
+        ? 'My daily water use is worth a closer look.'
+        : 'I found a few things to check.',
+    stat: totalOpportunityGallons > 0 ? formatGallons(totalOpportunityGallons) : `${baselineGpd} gallons per day`,
+    statLabel: totalOpportunityGallons > 0 ? 'possible extra use to check' : 'normal daily use estimate',
     body: totalOpportunityGallons > 0
       ? 'Pattern clues point to a few practical checks that could save water and money before the next bill.'
-      : 'No giant waste pocket jumps out, but the report gives a clean baseline and the first checks to keep bills boring.',
-    shareText: `Mud Buddy helped me find my first water-saving hunt: ${irrigationLikely ? 'check irrigation first' : baselineRising ? 'check tiny daily-use creep' : 'compare the peak period with real life'}. ${totalOpportunityGallons > 0 ? `About ${formatGallons(totalOpportunityGallons)} of potential water to investigate.` : `Normal daily use estimate: ${baselineGpd} GPD.`} Runs locally in the browser. Not affiliated with EBMUD.`
+      : 'The report gives me a starting point for comparing my next bill.',
+    shareText: `Mud Buddy helped me decide what to check first. ${irrigationLikely ? 'I’ll look at my outdoor watering.' : baselineRising ? 'I’ll check why I may be using more water each day.' : 'I’ll look at what changed around my highest-use bill.'} ${totalOpportunityGallons > 0 ? `About ${formatGallons(totalOpportunityGallons)} of possible extra use are worth checking.` : `My normal use is about ${baselineGpd} gallons per day.`} Mud Buddy makes the report in the browser. Not affiliated with EBMUD.`
   };
   const actionBrief = irrigationLikely
     ? {
         title: 'Start outside.',
-        label: 'Most likely first check',
-        detail: `Outdoor-season use is the loudest signal. Walk the irrigation system before replacing parts or blaming showers.`,
-        proof: `${seasonalLift} GPD above cooler-season use`
+        label: 'What to check first',
+        detail: 'Use was higher in warmer months. Look for signs that your sprinklers or outdoor watering might explain the change.',
+        proof: `${seasonalLift} more gallons per day in warmer months`
       }
     : baselineRising
       ? {
-          title: 'Start with quiet daily use.',
-          label: 'Most likely first check',
-          detail: 'This looks like a small daily-use mystery. Toilets, valves, fixtures, and routine changes are the first cheap checks.',
-          proof: `${Math.round(Math.abs(baselineChange))} GPD increase`
+          title: 'Start with your usual daily use.',
+          label: 'What to check first',
+          detail: 'Look for changes in routines, toilets, faucets, or valves that might explain the increase.',
+          proof: `About ${Math.round(Math.abs(baselineChange))} more gallons per day`
         }
       : {
-          title: 'Start with the peak period.',
-          label: 'Most likely first check',
-          detail: 'No single villain is yelling. Compare the highest-use period with real life, then do the cheap checks before buying anything.',
+          title: 'Start with your highest-use bill.',
+          label: 'What to check first',
+          detail: 'Think about what changed around the time of that bill, then try the simple checks below.',
           proof: `${formatMonth(peak.date)} was the high point`
         };
   return {
@@ -422,7 +422,9 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       gpd: Math.round(peak.gpd),
       ccf: round(peak.ccf, 1)
     },
-    peerComparison: peerRatio === null ? 'not enough benchmark data in this usage file' : `${Math.round(peerRatio * 100)}% of the average-household benchmark in this usage file`,
+    peerComparison: peerRatio === null
+      ? 'The file has too little information for a comparison with the household average.'
+      : `For bills with a household average, your use averaged ${Math.round(peerRatio * 100)}% of that number.`,
     baselineChange: Math.round(baselineChange),
     baselineRising,
     confidence,

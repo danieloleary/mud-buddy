@@ -36,12 +36,12 @@ try {
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
   await page.goto(url);
   await page.getByRole('button', { name: 'Try sample report' }).first().click();
-  await page.getByRole('heading', { name: 'Your water-saving briefing is ready.' }).waitFor({ timeout: 6000 });
+  await page.getByRole('heading', { name: 'Your water use report is ready.' }).waitFor({ timeout: 6000 });
 
   await page.emulateMedia({ media: 'print' });
   const topbarDisplay = await page.locator('.topbar').evaluate((node) => getComputedStyle(node).display);
   if (topbarDisplay !== 'none') throw new Error(`print media should hide .topbar, got display: ${topbarDisplay}`);
-  for (const text of ['This weekend', 'Recommended next checks', 'Normal daily use estimate', 'Where savings may be hiding', 'What Mud Buddy sees']) {
+  for (const text of ['This weekend', 'Recommended next checks', 'Normal daily use estimate', 'Where you might save water', 'What Mud Buddy sees']) {
     const node = page.locator('[data-testid="browser-report"]').getByText(text, { exact: false }).first();
     if (!(await node.isVisible())) throw new Error(`print media hides report content: ${text}`);
   }

@@ -55,7 +55,7 @@ try {
   await page.screenshot({ path: path.join(outDir, 'desktop-landing.png'), fullPage: false });
 
   await page.locator('#csvInput').setInputFiles(sampleCsv);
-  await page.getByRole('heading', { name: 'Your water-saving briefing is ready.' }).waitFor({ timeout: 6000 });
+  await page.getByRole('heading', { name: 'Your water use report is ready.' }).waitFor({ timeout: 6000 });
   await page.screenshot({ path: path.join(outDir, 'desktop-sample-upload-report.png'), fullPage: false });
   await page.locator('[data-testid="browser-report"]').screenshot({ path: path.join(outDir, 'desktop-sample-full-report.png') });
 
@@ -66,10 +66,10 @@ try {
   }
 
   await page.locator('#csvInput').setInputFiles(syntheticCsv);
-  await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Usage file analyzed locally'), null, { timeout: 6000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Made from your water use file'), null, { timeout: 6000 });
   reportText = await page.locator('[data-testid="browser-report"]').innerText();
   reportTextLower = reportText.toLowerCase();
-  if (!reportTextLower.includes('Usage file analyzed locally'.toLowerCase())) throw new Error('Synthetic upload did not render uploaded-source label');
+  if (!reportTextLower.includes('Made from your water use file'.toLowerCase())) throw new Error('Synthetic upload did not render uploaded-source label');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('[data-testid="analyze-another"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: path.join(outDir, 'mobile-synthetic-upload-report.png'), fullPage: false });
@@ -80,7 +80,7 @@ try {
     const scenarioPath = path.join(syntheticDir, scenario);
     const scenarioName = scenario.replace(/\.csv$/i, '');
     await page.locator('#csvInput').setInputFiles(scenarioPath);
-    await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Usage file analyzed locally'), null, { timeout: 6000 });
+    await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Made from your water use file'), null, { timeout: 6000 });
     const scenarioText = await page.locator('[data-testid="browser-report"]').innerText();
     for (const required of ['Start here', 'Normal daily use estimate', 'Outdoor watering clue', 'Water use over time']) {
       if (!scenarioText.toLowerCase().includes(required.toLowerCase())) throw new Error(`${scenarioName} report missing: ${required}`);

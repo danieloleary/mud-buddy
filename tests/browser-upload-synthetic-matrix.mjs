@@ -79,7 +79,7 @@ try {
       'This weekend',
       'Use EBMUD directly',
       'What Mud Buddy sees',
-      'Treat this like a smart first pass: useful pattern clues, not an official EBMUD finding.',
+      'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
       'Pattern clues only',
       'Not affiliated with EBMUD'
     ]) {
