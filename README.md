@@ -10,6 +10,14 @@ Mud Buddy lets you upload your EBMUD usage data and get beautiful private analys
 
 Use it here: [https://danieloleary.github.io/mud-buddy/](https://danieloleary.github.io/mud-buddy/)
 
+## Watch the 30 second explainer
+
+How to get your file from EBMUD, and what Mud Buddy does with it, in plain words. Captions are burned in, so it works with the sound off. Mud Buddy is not affiliated with EBMUD.
+
+![Mud Buddy 30 second explainer video](docs/media/mud-buddy-explainer-30s.mp4)
+
+[Watch the explainer video](docs/media/mud-buddy-explainer-30s.mp4)
+
 It is free, browser-local, and independent. Mud Buddy never needs your EBMUD password. Your usage file is read in your browser and isn't uploaded to a Mud Buddy server.
 
 This project is not affiliated with, endorsed by, approved by, or officially reviewed by EBMUD unless EBMUD explicitly says so in writing. It isn't a formal water audit, plumbing inspection, leak detector, billing tool, certified conservation measurement, or official EBMUD analysis.
