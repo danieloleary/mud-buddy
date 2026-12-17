@@ -46,6 +46,7 @@ try {
   await assertNoHorizontalOverflow(page, 'desktop landing');
   await assertBoxInsideViewport(page, 'h1', 'desktop hero headline');
   await assertBoxInsideViewport(page, '.upload-card', 'desktop upload card');
+  await assertBoxInsideViewport(page, '#chooseCsv', 'desktop primary action');
   if ((await page.locator('.brand-mark svg').count()) !== 1) throw new Error('Brand mark SVG did not render');
   const brandMarkText = (await page.locator('.brand-mark').textContent())?.trim() || '';
   if (brandMarkText) throw new Error(`Brand mark leaked fallback text: ${brandMarkText}`);
@@ -55,43 +56,70 @@ try {
   await page.goto(url);
   await assertNoHorizontalOverflow(page, 'mobile landing');
   await assertBoxInsideViewport(page, 'h1', 'mobile hero headline');
-  await page.getByRole('button', { name: 'Start my water check' }).click();
-  await page.locator('.upload-card').scrollIntoViewIfNeeded();
-  if (!(await page.locator('.upload-card').isVisible())) throw new Error('Mobile upload card is not reachable');
+  await assertBoxInsideViewport(page, '#how summary', 'mobile guide toggle');
+  await assertBoxInsideViewport(page, '#chooseCsv', 'mobile primary action');
+  const primary = page.getByRole('button', { name: 'Show me my water use', exact: true });
+  if (await primary.count() !== 1 || await page.locator('md-filled-button').count() !== 1) throw new Error('Expected one primary action');
+  if (!await primary.evaluate((button) => Boolean(document.querySelector('#how').compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING))) {
+    throw new Error('The guide must come before the file picker');
+  }
+
+  const guideToggle = page.locator('#how summary');
+  const guideSteps = page.locator('#how ol > li');
+  const stepLabels = [
+    ['ebmud.com', 'no "water report" button'],
+    ['"Customers"'],
+    ['"Your account"'],
+    ['"See Your Water Report"', '"Manage your account"', '"Sign in"', '"My Water Report"'],
+    ['"EBMUD ID (email address)"', '"Login"', '"Create an EBMUD ID"', '"Reset password"'],
+    ['"Track"', '"Overview"', 'no download button on this page'],
+    ['"Settings"'],
+    ['"Download Your Data"', 'very bottom'],
+    ['"Download"', '"Billing Period Data"', 'no dates or file types to choose'],
+    ['Downloads', '"Billing_Usage_for_"', '".csv"', 'keep screenshots of it private']
+  ];
+  if (await guideSteps.count() !== stepLabels.length || await guideSteps.first().isVisible()) throw new Error('Expected ten guide steps inside a closed disclosure');
+  await guideToggle.click();
+  for (const [index, labels] of stepLabels.entries()) {
+    const step = guideSteps.nth(index);
+    const text = await step.innerText();
+    if (!(await step.isVisible()) || !labels.every((label) => text.includes(label))) throw new Error(`Guide step ${index + 1} is missing or incomplete`);
+  }
+  await assertNoHorizontalOverflow(page, 'mobile open guide');
+  await guideToggle.click();
+
+  const [picker] = await Promise.all([page.waitForEvent('filechooser'), primary.click()]);
+  if (await picker.element().getAttribute('id') !== 'csvInput') throw new Error('Primary action did not open the water use file picker');
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(url);
   const text = await page.locator('body').innerText();
   for (const required of [
-    'Find the water use that is quietly costing you.',
+    'Understand your water use.',
     'for EBMUD customers',
-    'Upload your EBMUD usage data.',
-    'Create a private water-saving briefing',
-    'Drop your EBMUD usage data here',
-    'Create a private water-saving briefing',
+    'Show me my water use',
+    'Drag your file here or tap to choose it',
+    'Paste text from your file',
     'Try sample report',
-    'How to get the file',
-    'Getting the file usually takes about 3 minutes.',
-    'This will not change your EBMUD account.',
-    'Show me the steps',
+    'How to get your file from EBMUD',
     'Built with love in Lafayette, CA.',
-    'Goal: help neighbors save money and millions of gallons, one home at a time.',
-    'Runs in this browser. Your usage file is not uploaded, stored, or added to the URL. Not affiliated with EBMUD.',
+    'to help neighbors save water and money',
+    'Your file stays in this browser. Mud Buddy never sends it, stores it, or puts it in a web address.',
     'Official EBMUD resources',
-    "Mud Buddy explains your usage file. EBMUD handles billing, emergencies, rebates, outages, pressure, assistance, and water quality.",
-    'Not affiliated with EBMUD'
+    'Go to EBMUD for help with your bill, emergencies, rebates, outages, water pressure, bill assistance, or water quality.',
+    'Mud Buddy is independent of EBMUD and offers pattern clues only.'
   ]) {
     if (!text.includes(required)) throw new Error(`Missing required text: ${required}`);
   }
-  await page.getByText('How to get the file').click();
-  if (!(await page.getByText('How to get your EBMUD usage file').isVisible())) throw new Error('Usage file guide dialog did not open');
-  if (!(await page.getByText('You do not need to understand the file.').isVisible())) throw new Error('Usage file guide is not spouse-proof');
+  await page.getByRole('button', { name: 'How Mud Buddy keeps your file private' }).click();
+  await page.getByRole('dialog', { name: 'Your file stays in this browser' }).waitFor({ state: 'visible' });
+  const privacy = page.locator('#checklistDialog');
+  if (!(await privacy.getByText(/Mud Buddy never asks for your password or sign-in code/).isVisible())) throw new Error('Missing sign-in privacy promise');
+  if (!(await privacy.getByText(/Mud Buddy never sends or stores it/).isVisible())) throw new Error('Missing browser privacy promise');
   await page.getByRole('button', { name: 'Close' }).click();
   for (const clutter of ['For EBMUD review', 'Independent today', 'Download project ZIP', 'synthetic flavors', 'release gate']) {
     if (text.toLowerCase().includes(clutter.toLowerCase())) throw new Error(`Landing still exposes clutter text: ${clutter}`);
   }
-  if ((await page.locator('md-assist-chip[label="No EBMUD login needed"]').count()) !== 1) throw new Error('Missing trust chip for no EBMUD login');
-  if ((await page.locator('md-assist-chip[label="Private in your browser"]').count()) !== 1) throw new Error('Missing trust chip for private browser analysis');
   for (const iconToken of ['computer', 'cloud_off', 'key_off', 'receipt_long', 'upload_file', 'verified_user']) {
     if (text.includes(iconToken)) throw new Error(`Landing body text leaked decorative icon token: ${iconToken}`);
   }
@@ -102,15 +130,15 @@ try {
   }
   if ((await page.locator('#csvInput').count()) !== 1) throw new Error('Expected browser-local usage file input');
   await page.getByRole('button', { name: 'Try sample report' }).first().click();
-  await page.getByRole('heading', { name: 'Your water-saving briefing is ready.' }).waitFor({ timeout: 6000 });
+  await page.getByRole('heading', { name: 'Your water use report is ready.' }).waitFor({ timeout: 6000 });
   if (!(await page.locator('.browser-report').isVisible())) throw new Error('Sample browser report did not render');
   const reportText = await page.locator('[data-testid="browser-report"]').innerText();
   const reportTextLower = reportText.toLowerCase();
-  for (const required of ['Start here', 'Recommended next checks', 'This weekend', 'Key numbers', 'Water use over time', 'Usage file notes', 'When to use EBMUD directly', 'Print or save PDF']) {
+  for (const required of ['Start here', 'Recommended next checks', 'This weekend', 'Key numbers', 'Water use over time', 'Usage file notes', 'When to use EBMUD directly', 'Print or save a copy']) {
     if (!reportTextLower.includes(required.toLowerCase())) throw new Error(`Sample browser report missing section: ${required}`);
   }
-  if (!reportTextLower.includes('average-household benchmark in your usage file')) throw new Error('Sample browser report missing softened benchmark wording');
-  if (!reportTextLower.includes('confidence and method')) throw new Error('Sample browser report missing compact confidence/method details');
+  if (!reportTextLower.includes('for bills with a household average')) throw new Error('Sample browser report missing household average context');
+  if (!reportTextLower.includes('how mud buddy found these clues')) throw new Error('Sample browser report missing its explanation of the clues');
   if (reportText.includes('Compared with similar homes')) throw new Error('Sample browser report still uses similar-homes wording');
   const links = await page.$$eval('a[href]', (anchors) => anchors.map((a) => a.getAttribute('href')));
   for (const href of links) {

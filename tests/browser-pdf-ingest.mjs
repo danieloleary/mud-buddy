@@ -79,13 +79,13 @@ try {
 
     const guidance = page.locator('#uploadStatus');
     await input.setInputFiles({ name: 'SYNTHETIC-FILENAME.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-no-table') });
-    await expect(guidance).toContainText('Choose CSV in My Water Report');
+    await expect(guidance).toHaveText('Choose the file from “Billing Period Data” in My Water Report because Mud Buddy could not read the billing table in this saved copy.');
     await input.setInputFiles({ name: 'SYNTHETIC-FILENAME.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.alloc(0) });
-    await expect(guidance).toHaveText('Choose CSV in My Water Report, then open that CSV here.');
+    await expect(guidance).toHaveText('Choose the file EBMUD gives you (a CSV file) under “Billing Period Data” in My Water Report.');
     await expect(page.locator('body')).not.toContainText('SYNTHETIC-FILENAME');
 
-    await page.getByText('Paste CSV', { exact: true }).click();
-    const paste = page.getByRole('textbox', { name: 'Paste billing CSV text' });
+    await page.getByText('Paste text from your file', { exact: true }).click();
+    const paste = page.getByRole('textbox', { name: 'Paste text from your water use file' });
     requests.length = 0;
     const pasteCanceled = await paste.evaluate((element) => {
       const clipboardData = new DataTransfer();
@@ -93,7 +93,7 @@ try {
       return !element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
     });
     assert.ok(pasteCanceled, 'Paste should prevent the browser from inserting raw CSV');
-    await expect(guidance).toContainText('Report ready');
+    await expect(guidance).toContainText('Your report is ready to read below.');
     await expect(paste).toHaveValue('');
     await expect(page.getByText('1 billing period analyzed. 0 rows skipped.')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('SYNTHETIC-PASTE');

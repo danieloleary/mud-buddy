@@ -54,7 +54,7 @@ try {
 } catch (error) {
   allZeroError = error.message;
 }
-assert(allZeroError.includes('No positive water usage values'), 'all-zero exports should produce a clear error');
+assert(allZeroError.includes('choose a file that shows some water used'), 'all-zero exports should produce a clear error');
 
 let maxRowsError = '';
 try {
@@ -65,7 +65,7 @@ try {
 } catch (error) {
   maxRowsError = error.message;
 }
-assert(maxRowsError.includes('too many rows'), 'parser should enforce maxRows during parsing');
+assert(maxRowsError.includes('up to 5,000 billing entries'), 'parser should enforce maxRows during parsing');
 
 const quotedNewline = `Account Number,Reading Date,Days in Read Period,Meter Reading,CCF,Customer GPD,Average Households GPD,Top 20% GPD,WaterScore,Meter Class,Meter
 "PUBLIC-SAMPLE","2026-01-01","30","","6.5","162","150","90","average","SFR","MTR
@@ -88,6 +88,6 @@ try {
 } catch (error) {
   missingError = error.message;
 }
-assert(missingError.includes('Missing required EBMUD column'), 'missing columns should produce a clear error');
+assert(missingError.includes('has the dates and water use numbers it needs'), 'missing columns should produce a clear error');
 
 console.log('csv-parser-analysis: OK browser parser handles sample, BOM, quoted values/newlines, N/A, malformed values, row caps, strict dates, and missing columns');

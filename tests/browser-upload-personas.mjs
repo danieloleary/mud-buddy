@@ -113,7 +113,7 @@ async function checkRoundTwoReport(report, name, rows, peak, headline, reportTex
       assert.match(story, /occupancy|who was home|people at home/i);
     }
     if (['rental-tenant-change', 'vacation-home-summers-only'].includes(name)) {
-      const reportedGpd = [...reportText.matchAll(/\b([\d,]+) GPD\b/g)].map((match) => Number(match[1].replaceAll(',', '')));
+      const reportedGpd = [...reportText.matchAll(/\b([\d,]+) (?:GPD|(?:more )?gallons per day)\b/g)].map((match) => Number(match[1].replaceAll(',', '')));
       assert.ok(reportedGpd.every((gpd) => gpd <= peakGpd), `Reported GPD exceeds the ${peakGpd} GPD peak`);
     }
 
@@ -217,7 +217,7 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
     }
     case 'small-cabin': {
       assert.equal(Math.min(...sourceGpd), 0);
-      const reportedGpd = [...reportText.matchAll(/\b([\d,]+) GPD\b/g)].map((match) => Number(match[1].replaceAll(',', '')));
+      const reportedGpd = [...reportText.matchAll(/\b([\d,]+) (?:GPD|(?:more )?gallons per day)\b/g)].map((match) => Number(match[1].replaceAll(',', '')));
       assert.ok(reportedGpd.every((gpd) => gpd <= peakGpd), `Reported GPD exceeds the ${peakGpd} GPD cabin peak`);
       break;
     }
@@ -242,7 +242,7 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
       assert.doesNotMatch(reportText, /normal daily use is rising/i);
       break;
     case 'messy-export':
-      assert.match(notes, /81-day read period/i);
+      assert.match(notes, /unusual span of 81 days/i);
       break;
     case 'new-account': {
       const estimates = await report.locator('[data-testid="kpi-baseline"], [data-testid="kpi-seasonal-lift"]').allInnerTexts();

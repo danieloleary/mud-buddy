@@ -25,18 +25,14 @@ try {
   for (const required of [
     'Mud Buddy',
     'for EBMUD customers',
-    'Find the water use that is quietly costing you.',
-    'Start my water check',
-    'Upload your EBMUD usage data.',
-    'A useful answer, not a homework assignment.',
+    'Understand your water use.',
+    'Show me my water use',
+    'Choose the file EBMUD gives you (a CSV file) or a saved copy of its billing table (a PDF file).',
     'Try sample report',
-    'How to get the file',
-    'Getting the file usually takes about 3 minutes.',
-    'This will not change your EBMUD account.',
-    'Show me the steps',
+    'How to get your file from EBMUD',
     'Built with love in Lafayette, CA.',
-    'Runs in this browser. Your usage file is not uploaded, stored, or added to the URL. Not affiliated with EBMUD.',
-    'Download from EBMUD, then create your report.',
+    'Your file stays in this browser. Mud Buddy never sends it, stores it, or puts it in a web address.',
+    'Mud Buddy is independent of EBMUD and offers pattern clues only.',
     'Official EBMUD resources'
   ]) {
     if (!body.includes(required)) throw new Error(`Missing homeowner-facing text: ${required}`);
@@ -60,31 +56,29 @@ try {
   }
 
   await page.getByRole('button', { name: 'Try sample report' }).first().click();
-  await page.getByRole('heading', { name: 'Your water-saving briefing is ready.' }).waitFor({ timeout: 6000 });
+  await page.getByRole('heading', { name: 'Your water use report is ready.' }).waitFor({ timeout: 6000 });
   const reportText = await page.locator('[data-testid="browser-report"]').innerText();
   const reportTextLower = reportText.toLowerCase();
   for (const required of [
     'Start here',
     'Normal daily use estimate',
     'Outdoor watering clue',
-    'Average-household benchmark in your usage file',
+    'For bills with a household average',
     'When to use EBMUD directly',
     'Billing questions',
     'Recommended next checks',
     'This weekend',
-    'Fixture and toilet checks',
-    'Helped-save estimate',
-    'Potential helped-save',
+    'Check toilets, faucets, and the meter',
+    'See what your changes may save',
+    'These estimates suggest what to check.',
     'What Mud Buddy sees',
-    'Plain-English read',
-    'What is probably happening?',
-    'Water-saving clues',
-    'Where savings may be hiding',
-    'Start with the simple checks.',
-    'Treat this like a smart first pass: useful pattern clues, not an official EBMUD finding.',
-    'Confidence and method',
-    'Make this more certain',
-    'Print or save PDF'
+    'What might explain the change?',
+    'Where you might save water',
+    'Try these simple checks before the next bill.',
+    'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
+    'How Mud Buddy found these clues',
+    'Compare these clues with changes at home',
+    'Print or save a copy'
   ]) {
     if (!reportTextLower.includes(required.toLowerCase())) throw new Error(`Browser report still needs homeowner wording: ${required}`);
   }
