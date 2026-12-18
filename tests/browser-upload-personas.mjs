@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 import { parseCsv, parseEbmudCsv } from '../src/ebmud-csv.js';
 import { analyzeWaterUse } from '../src/water-analysis.js';
-import { dailyPictograms, humanScale, savingsEquivalent, PICTOGRAM_CAP } from '../src/report-comparisons.js';
+import { dailyPictograms, humanScale, savingsEquivalent, weeklyBathtubs, PICTOGRAM_CAP } from '../src/report-comparisons.js';
 import { captureConsoleErrors, startPreview, withBrowserPage } from './support/browser-harness.mjs';
 
 const roundTwoNames = [
@@ -64,14 +64,14 @@ function gpdFrom(text) {
 }
 
 async function checkRoundTwoReport(report, name, rows, peak, headline, reportText) {
-  const [baselineText, liftText, winterText, firstCheck, otherClues, comparison, worksheetIntro, story] = await Promise.all([
+  const [baselineText, liftText, winterText, firstCheck, otherClues, comparison, checksText, story] = await Promise.all([
     report.getByTestId('kpi-baseline').innerText(),
     report.getByTestId('kpi-seasonal-lift').innerText(),
     report.locator('.season-row').filter({ hasText: 'Winter' }).locator('strong').innerText(),
     report.locator('.action-brief-card h3').innerText(),
     report.locator('.insight-list strong').allInnerTexts(),
     report.getByTestId('kpi-change').innerText(),
-    report.getByTestId('fixture-worksheet').locator('.worksheet-intro').innerText(),
+    report.locator('.next-check-list').innerText(),
     report.locator('.data-story').innerText()
   ]);
   const mean = (bills) => bills.reduce((total, { gpd }) => total + gpd, 0) / bills.length;
@@ -98,7 +98,7 @@ async function checkRoundTwoReport(report, name, rows, peak, headline, reportTex
     assert.ok(Math.abs(lift - seasonalLift) <= 1, 'Seasonal lift needs support in the uploaded rows');
     assert.equal(Number(comparison.replaceAll(',', '')), Math.round(useChange), 'Signed earlier/later comparison needs support in the uploaded rows');
     if (name !== 'adu-added-step-up') {
-      assert.doesNotMatch(`${headings}\n${worksheetIntro}`, /normal daily use is rising|baseline drifted upward|start with quiet daily use|(?:ongoing|current|active) leak/i,
+      assert.doesNotMatch(`${headings}\n${checksText}`, /normal daily use is rising|daily use is higher on later bills|baseline drifted upward|start with quiet daily use|(?:ongoing|current|active) leak/i,
         'The report raises an ongoing-use or leak alert that this pattern does not support');
     }
     if (['family-with-pool', 'family-of-4', 'single-person-big-garden', 'new-irrigation-step-up', 'vacation-home-summers-only'].includes(name)) {
@@ -311,11 +311,135 @@ async function checkInfographics(report, analysis) {
     await expect(pair).toContainText(humanScale(winterSummer, true));
   }
   for (const item of analysis.savingsOpportunities) {
-    const equivalent = savingsEquivalent(item);
-    if (equivalent) await expect(report.locator('.savings-lab-card')).toContainText(equivalent);
+    const scenario = report.locator(`.savings-opportunity[data-kind="${item.kind}"]`);
+    await expect(scenario).toContainText(weeklyBathtubs(item));
+    await expect(scenario).toContainText(`about ${item.gallons} less`);
+    if (item.kind === 'warmer-season') await expect(scenario).toContainText(savingsEquivalent(item));
   }
   if (analysis.savingsOpportunities.some((item) => item.kind === 'warmer-season')) {
     await expect(report.locator('.savings-lab-card')).toContainText('about 9 gallons a minute');
+  }
+}
+
+const firstChecks = {
+  'cat-lady-1br': 'next-bill', 'couple-in-apartment': 'next-bill',
+  'small-cabin': 'watering-timer', 'average-family': 'watering-timer',
+  'giant-family-6kids': 'watering-timer', 'four-pool-estate': 'watering-timer',
+  'slow-leak': 'toilet-dye', 'fixed-leak-drop': 'keep-reduction',
+  'messy-export': 'watering-timer', 'dense-monthly': 'watering-timer',
+  'family-with-pool': 'watering-timer', 'family-of-4': 'watering-timer',
+  'single-person-big-garden': 'watering-timer', 'multigenerational-steady': 'everyday-uses',
+  'rental-tenant-change': 'keep-reduction', 'drought-restriction-drop': 'keep-reduction',
+  'new-irrigation-step-up': 'watering-timer', 'vacation-home-summers-only': 'watering-timer',
+  'adu-added-step-up': 'toilet-dye'
+};
+
+async function checkRecommendations(report, name, analysis) {
+  if (name === 'new-account') {
+    await expect(report.locator('.check-item, .savings-lab-card, [data-testid="baseline-drift"], [data-testid="outdoor-share"], [data-testid="peer-trend"]')).toHaveCount(0);
+    return;
+  }
+  const items = report.locator('.check-item');
+  const ids = await items.evaluateAll((nodes) => nodes.map((node) => node.dataset.check));
+  assert.equal(ids[0], firstChecks[name], 'The first check must fit the observed household pattern');
+  assert.deepEqual(ids, analysis.recommendations.map(({ id }) => id));
+  await expect(report.getByTestId('answer-first-check').locator('h3')).toHaveText(await items.first().locator('.check-title').innerText());
+  if (ids[0] === 'watering-timer') assert.equal(ids[1], 'watering-zones', 'Check free controller settings before inspecting the watering zones');
+  if (ids[0] === 'toilet-dye') assert.equal(ids[1], 'meter-stillness', 'Check fixtures and the meter before changing routines');
+  if (ids[0] === 'keep-reduction') assert.equal(ids.at(-1), 'next-bill', 'Follow a reduction with a comparable-bill watch');
+  for (const item of await items.all()) {
+    await expect(item.locator('.check-effort')).toContainText(/minutes|week/i);
+    await expect(item.locator('.check-instructions')).toBeVisible();
+    await expect(item.locator('.check-done')).toContainText('Done when');
+    await expect(item.locator('.check-help summary')).toContainText(/ask|contact/i);
+    const link = item.locator('.check-resource');
+    assert.ok([
+      'https://www.ebmud.com/customers/billing-questions/leaks-and-high-bills',
+      'https://www.ebmud.com/water/conservation-and-rebates/watersmart-gardener',
+      'https://www.ebmud.com/water/conservation-and-rebates'
+    ].includes(await link.getAttribute('href')), 'Use a documented official resource for every check');
+    await expect(link).toBeVisible();
+    assert.ok((await link.boundingBox()).height >= 52, 'Official next-step links need full touch targets');
+  }
+  if (analysis.savingsOpportunities.length) {
+    assert.equal(analysis.totalOpportunityGallons, analysis.savingsOpportunities[0].volumeGallons);
+    await expect(report.locator('.savings-lab-card')).toContainText('What-if savings estimates');
+    await expect(report.locator('.savings-lab-card')).toContainText('Each example stands on its own.');
+  }
+}
+
+async function checkDepth(report, rows, analysis) {
+  if (rows.length <= 3) return;
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const cooler = (row) => ['Winter', 'Spring'].includes(row.season);
+  const cool = rows.filter(cooler);
+  const warm = rows.filter((row) => !cooler(row));
+  if (cool.length && warm.length) {
+    const coolRate = mean(cool.map((row) => row.gpd));
+    await expect(report.getByTestId('season-decomposition')).toContainText(`about ${Math.round(coolRate).toLocaleString('en-US')} gallons per day`);
+    const volume = (bills) => bills.reduce((sum, row) => sum + row.gpd * row.days, 0);
+    const extra = volume(warm) - coolRate * warm.reduce((sum, row) => sum + row.days, 0);
+    if (analysis.irrigationLikely && extra > 0) {
+      const share = extra / volume(rows) * 100;
+      assert.ok(Math.abs(analysis.depth.seasonal.outdoorSharePercent - share) < 1e-8);
+      const approx = share < 5 ? 'under 5%' : share >= 95 ? 'almost all' : `roughly ${Math.round(share / 5) * 5}%`;
+      await expect(report.getByTestId('outdoor-share')).toContainText(approx);
+      await expect(report.getByTestId('outdoor-share')).toContainText('give or take');
+      await expect(report.getByTestId('outdoor-share')).toContainText('If all the warmer-month extra came from outside');
+    } else {
+      await expect(report.getByTestId('outdoor-share')).toHaveCount(0);
+    }
+  }
+
+  // Calculate the common-season means directly from the uploaded rows, rather
+  // than deriving the expected values from the report.
+  const third = Math.floor(rows.length / 3);
+  const earlier = rows.slice(0, third);
+  const later = rows.slice(-third);
+  function compare(seasons, measure) {
+    const pairs = seasons.map((season) => [
+      earlier.filter((row) => row.season === season).map(measure).filter(Number.isFinite),
+      later.filter((row) => row.season === season).map(measure).filter(Number.isFinite)
+    ]).filter(([old, recent]) => old.length && recent.length);
+    if ([0, 1].some((side) => pairs.reduce((total, pair) => total + pair[side].length, 0) < 2)) return null;
+    return [0, 1].map((side) => mean(pairs.map((pair) => mean(pair[side]))));
+  }
+  const drift = compare(['Winter', 'Spring'], (row) => row.gpd);
+  if (drift) {
+    const [old, recent] = drift.map(Math.round);
+    const actual = analysis.depth.baselineDrift;
+    assert.deepEqual([actual.earlierGpd, actual.laterGpd, actual.changeGpd], [old, recent, recent - old]);
+    for (const value of [old, recent]) {
+      await expect(report.getByTestId('baseline-drift')).toContainText(value.toLocaleString('en-US'));
+      await expect(report.getByTestId('baseline-drift')).toContainText(humanScale(value));
+    }
+  } else await expect(report.getByTestId('baseline-drift')).toHaveCount(0);
+
+  const peer = compare(['Winter', 'Spring', 'Summer', 'Fall'], (row) => row.avg > 0 ? row.gpd / row.avg : null);
+  if (peer) {
+    const [old, recent] = peer.map((value) => Math.round(value * 100));
+    assert.deepEqual([analysis.depth.peerTrend.earlierPercent, analysis.depth.peerTrend.laterPercent], [old, recent]);
+    await expect(report.getByTestId('peer-trend')).toContainText(`${old.toLocaleString('en-US')}%`);
+    await expect(report.getByTestId('peer-trend')).toContainText(`${recent.toLocaleString('en-US')}%`);
+  } else await expect(report.getByTestId('peer-trend')).toHaveCount(0);
+
+  const peak = rows.reduce((best, row) => row.gpd > best.gpd ? row : best);
+  const otherBills = rows.filter((row) => row !== peak && cooler(row) === cooler(peak));
+  if (otherBills.length >= 2) {
+    const otherAverage = mean(otherBills.map((row) => row.gpd));
+    const above = otherAverage > 0 ? Math.round((peak.gpd - otherAverage) / otherAverage * 100) : null;
+    assert.equal(analysis.depth.peakAnatomy.aboveOtherPercent, above);
+    if (above >= 5) await expect(report.getByTestId('peak-anatomy')).toContainText(`about ${above.toLocaleString('en-US')}% above`);
+  }
+  for (const scenario of analysis.savingsOpportunities) {
+    if (scenario.kind === 'warmer-season') {
+      assert.equal(scenario.volumeGallons, Math.round(analysis.seasonalLift * 0.25 * 150));
+      assert.equal(scenario.periodDays, 150);
+    }
+    if (scenario.kind === 'daily-increase') {
+      const increase = analysis.depth.baselineDrift?.changeGpd;
+      assert.equal(scenario.volumeGallons, Math.round((increase >= 10 ? increase : analysis.baselineChange) * 0.25 * 30));
+    }
   }
 }
 
@@ -330,8 +454,13 @@ async function checkMissingBenchmarks(page, url) {
     const report = page.getByTestId('browser-report');
     await expect(report.getByTestId('answer-normal')).toBeVisible();
     await expect(report.getByTestId('peer-band')).toHaveCount(0);
-    if (omit.length === 2) await expect(report.getByTestId('answer-normal')).toContainText('too little information for a comparison');
-    else await expect(report.getByTestId('answer-normal')).toContainText('For bills with a household average');
+    if (omit.length === 2) {
+      await expect(report.getByTestId('answer-normal')).toContainText('too little information for a comparison');
+      await expect(report.getByTestId('peer-trend')).toHaveCount(0);
+    } else {
+      await expect(report.getByTestId('answer-normal')).toContainText('For bills with a household average');
+      await expect(report.getByTestId('peer-trend')).toBeVisible();
+    }
   }
   const averageIndex = rows[0].indexOf('Average Households GPD');
   const zeroAverage = rows.map((row, index) => row.map((value, column) =>
@@ -341,6 +470,7 @@ async function checkMissingBenchmarks(page, url) {
   const report = page.getByTestId('browser-report');
   await expect(report.getByTestId('answer-normal')).toContainText('too little usable information');
   await expect(report.getByTestId('peer-band')).toHaveCount(0);
+  await expect(report.getByTestId('peer-trend')).toHaveCount(0);
   assert.doesNotMatch(await report.evaluate((node) => node.textContent), /NaN|Infinity|above the file benchmark/i);
   console.log('browser-upload-personas: file-only peer band omitted with neither or just one benchmark column, or an unusable zero benchmark');
 }
@@ -377,6 +507,9 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
   // assertions cover both the primary reading path and the revealed details.
   for (const summary of await report.locator('.report-details > summary').all()) await summary.click();
   const reportText = await report.innerText();
+  await checkRecommendations(report, name, analysis);
+  await checkDepth(report, parsed.rows, analysis);
+  assert.doesNotMatch(reportText, /—/);
   const dom = await page.locator('html').evaluate((node) => node.outerHTML);
   const lowerDom = dom.toLowerCase();
   for (const identifier of identifiers) {
@@ -410,6 +543,7 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
       const firstCheck = await report.locator('.action-brief-card h3').innerText();
       assert.doesNotMatch(`${headline} ${firstCheck}`, /(?:outdoor watering|irrigation).*(?:first|likely)|start outside/i);
       assert.match(reportText, /Steady use can be normal\./i);
+      assert.doesNotMatch(await report.locator('.next-check-list').innerText(), /irrigation|sprinkler|watering timer|outdoor watering/i);
       break;
     }
     case 'small-cabin': {
@@ -426,19 +560,24 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
     case 'four-pool-estate':
       assert.match(peak, /^(June|July|August|September)\b/);
       assert.ok(name === 'giant-family-6kids' ? peakGpd >= 450 && peakGpd <= 650 : peakGpd > 1000, peak);
-      if (name === 'four-pool-estate') assert.doesNotMatch(await report.getByTestId('period-chart').innerText(), /stepped up here/i);
+      if (name === 'four-pool-estate') {
+        assert.doesNotMatch(await report.getByTestId('period-chart').innerText(), /stepped up here/i);
+        await expect(report.locator('[data-check="large-warm-uses"]')).toContainText('If relevant, compare the high bills with pool');
+      }
       assert.match(reportText, /above the file benchmark/i);
       break;
     case 'slow-leak': {
       const checks = await report.locator('.next-check-list').innerText();
       assert.match(headline, /(?:daily use|baseline).*(?:rising|higher|increas)/i);
       assert.match(checks, /(?:dye test|meter.stillness)/i);
+      await expect(report.locator('[data-check="toilet-dye"]')).toContainText('Wait 15 minutes without flushing');
+      await expect(report.locator('[data-check="meter-stillness"]')).toContainText('Done when the meter stays still while nothing is running.');
       assert.match(await report.getByTestId('period-chart').innerText(), /Use stepped up here and stayed up/);
       break;
     }
     case 'fixed-leak-drop':
       assert.match(headline, /lower|drop|declin|decreas/i);
-      assert.doesNotMatch(reportText, /normal daily use is rising/i);
+      assert.doesNotMatch(reportText, /normal daily use is rising|daily use is higher on later bills/i);
       assert.match(await report.getByTestId('period-chart').innerText(), /Use stepped down here and stayed down/);
       break;
     case 'messy-export':

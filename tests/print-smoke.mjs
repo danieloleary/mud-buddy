@@ -69,11 +69,11 @@ try {
   }
   const topbarDisplay = await page.locator('.topbar').evaluate((node) => getComputedStyle(node).display);
   if (topbarDisplay !== 'none') throw new Error(`print media should hide .topbar, got display: ${topbarDisplay}`);
-  for (const text of ['Work through the checks that fit your home', 'Done when', 'Use your estimated normal day to compare bills.', 'gallons of possible extra use are worth checking', 'How to check toilets, faucets, and the meter', 'What these words and comparisons mean']) {
+  for (const text of ['Check your watering timer', 'Done when', 'Use your estimated normal day to compare bills.', 'What-if savings estimates', 'Wait 15 minutes without flushing', 'What these words and comparisons mean']) {
     const node = page.locator('[data-testid="browser-report"]').getByText(text, { exact: false }).first();
     if (!(await node.isVisible())) throw new Error(`print media hides report content: ${text}`);
   }
-  for (const selector of ['.answer-card', '.browser-chart-card', '.savings-lab-card', '.next-checks-card', '.check-step']) {
+  for (const selector of ['.answer-card', '.browser-chart-card', '.savings-lab-card', '.next-checks-card', '.check-item', '.check-step']) {
     const breakInside = await page.locator(selector).first().evaluate((node) => getComputedStyle(node).breakInside);
     if (breakInside !== 'avoid') throw new Error(`Print could split ${selector} across pages`);
   }
@@ -82,7 +82,13 @@ try {
   }
   const detailStates = await page.locator('.report-details').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node, '::details-content').contentVisibility));
   if (!detailStates.every((value) => value === 'visible')) throw new Error('Print hides collapsed supporting details');
-  if (!(await page.locator('.fixture-steps li').first().isVisible()) || !(await page.locator('.glossary-card dd').first().isVisible())) throw new Error('Print loses the fixture instructions or glossary');
+  if (!(await page.locator('[data-check="toilet-dye"] .check-instructions').isVisible()) || !(await page.locator('.glossary-card dd').first().isVisible())) throw new Error('Print loses the fixture instructions or glossary');
+  for (const link of await page.locator('.check-resource').all()) {
+    if (!(await link.isVisible())) throw new Error('Print loses a recommendation’s official next step');
+  }
+  for (const selector of ['.baseline-drift', '.outdoor-share', '.peer-trend', '.alternate-scenarios .savings-opportunity']) {
+    if (!(await page.locator(selector).first().isVisible())) throw new Error(`Print loses the supporting analysis ${selector}`);
+  }
   const barColor = await page.locator('.period-bar').first().evaluate((node) => getComputedStyle(node).backgroundColor);
   if (barColor !== 'rgb(0, 0, 0)') throw new Error('Report bars must use grayscale in print');
   const reportBox = await page.locator('[data-testid="browser-report"]').boundingBox();

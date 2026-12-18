@@ -82,15 +82,22 @@ try {
     ]) {
       if (!reportText.includes(required)) throw new Error(`${item.flavor} browser report missing expected value: ${required}`);
     }
+    const checkIds = await report.locator('.check-item').evaluateAll((nodes) => nodes.map((node) => node.dataset.check));
+    if (checkIds.join(',') !== expected.recommendations.map(({ id }) => id).join(',')) {
+      throw new Error(`${item.flavor} browser report does not preserve recommendation priority`);
+    }
+    for (const insight of expected.insights.slice(1)) {
+      if (!reportText.includes(insight.title)) throw new Error(`${item.flavor} report missing supported additional clue: ${insight.title}`);
+    }
     for (const required of goldenExpectations[item.flavor] || []) {
       if (!reportText.includes(required)) throw new Error(`${item.flavor} browser report missing golden expectation: ${required}`);
     }
     for (const required of [
-      'Work through the checks that fit your home',
       'Done when',
+      'What-if savings estimates',
+      'These estimates use your bills.',
       'Use EBMUD directly',
-      'Other patterns to compare with life at home',
-      'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
+      'For official answers about your water use or bill, contact EBMUD.',
       'Pattern clues only',
       'Not affiliated with EBMUD'
     ]) {

@@ -238,7 +238,7 @@ function savingsScenario(kind, title, sourceGpd, fraction, periodDays, premise) 
 
 function buildSavingsScenarios(metrics, patterns, depth, focus) {
   if (focus === 'snapshot') return [];
-  const warmer = () => savingsScenario('warmer-season', 'A quarter less warmer-month extra use',
+  const warmer = () => savingsScenario('warmer-season', 'A quarter less of the warmer-month extra',
     metrics.seasonalLift, 0.25, WATERING_SEASON_DAYS, 'If you could avoid a quarter of the extra daily use in summer and fall');
   const dailyIncrease = () => {
     const coolerRise = depth.baselineDrift?.changeGpd;
@@ -299,7 +299,7 @@ function supportingInsights(metrics, patterns, focus) {
   if (patterns.flatlinePattern) {
     insights.push({
       icon: 'speed', title: 'Usage is unusually flat.',
-      text: 'Steady use can be normal. If your routines changed but the bills stayed about the same, compare the number of days each bill covers.'
+      text: 'Steady use can be normal. If routines changed but bills stayed the same, compare the days covered and see whether the meter responds when you use water. Ask EBMUD about a reading that seems wrong.'
     });
   }
   return insights;

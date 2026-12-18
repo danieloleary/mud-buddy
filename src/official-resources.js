@@ -1,4 +1,4 @@
-const officialResources = Object.freeze({
+export const officialResources = Object.freeze({
   account: {
     icon: 'account_circle',
     title: 'Your account',
@@ -36,6 +36,10 @@ const officialResources = Object.freeze({
     title: 'Conservation and rebates',
     href: 'https://www.ebmud.com/water/conservation-and-rebates',
     text: 'Get help saving water, watering your yard, and finding rebates.'
+  },
+  waterSmartGardener: {
+    title: 'WaterSmart gardener',
+    href: 'https://www.ebmud.com/water/conservation-and-rebates/watersmart-gardener'
   },
   contactEmergency: {
     icon: 'support_agent',

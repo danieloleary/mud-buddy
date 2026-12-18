@@ -33,7 +33,7 @@ const largeOutdoorUses = {
 const toilet = {
   id: 'toilet-dye',
   title: 'Try a toilet dye test',
-  effort: 'About 15 minutes per toilet, just food coloring.',
+  effort: 'About 15 minutes per toilet, food coloring if needed.',
   steps: 'Put a few drops of food coloring in the tank. Wait 15 minutes without flushing. Look for color in the bowl, then flush.',
   done: 'the bowl stays clear before flushing and the tank stops refilling.',
   help: 'Ask a plumber if color enters the bowl or the toilet keeps refilling.',

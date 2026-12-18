@@ -1,7 +1,7 @@
-import { landingResources, reportOfficialLinks } from './official-resources.js';
+import { landingResources, reportOfficialLinks, officialResources } from './official-resources.js';
 import {
   BATHTUB_GALLONS, FLUSH_GALLONS, HOSE_GALLONS_PER_MINUTE, number, humanScale,
-  dailyPictograms, volumeUnit, peerBand, winterSummerDifference, periodPatternAnnotations, savingsEquivalent
+  dailyPictograms, volumeUnit, peerBand, winterSummerDifference, periodPatternAnnotations, savingsEquivalent, weeklyBathtubs
 } from './report-comparisons.js';
 
 function el(tag, attrs = {}, children = []) {
@@ -95,8 +95,47 @@ function hasUnusablePeerRatio(analysis) {
     || /\b(?:NaN|Infinity)\b/.test(analysis.peerComparison);
 }
 
-function displayInsights(analysis) {
-  return hasUnusablePeerRatio(analysis) ? analysis.insights.filter((insight) => insight.icon !== 'groups') : analysis.insights;
+function renderBaselineDrift(analysis) {
+  const drift = analysis.depth?.baselineDrift;
+  if (!drift) {
+    return el('p', { class: 'baseline-drift', text: 'More comparable cooler-season bills can help show whether everyday use changed.' });
+  }
+  const { seasons, earlierGpd, laterGpd, changeGpd, changePercent } = drift;
+  const earlierScale = humanScale(earlierGpd);
+  const laterScale = humanScale(laterGpd);
+  const rates = earlierScale === laterScale
+    ? `about ${number(earlierGpd)} and ${number(laterGpd)} gallons per day earlier and later (both ${earlierScale})`
+    : `about ${number(earlierGpd)} gallons per day earlier (${earlierScale}) and ${number(laterGpd)} later (${laterScale})`;
+  const direction = Math.abs(changeGpd) < 10 ? ''
+    : changePercent === null ? '' : ` That is about ${number(Math.abs(changePercent))}% ${changeGpd > 0 ? 'higher' : 'lower'}.`;
+  return el('p', { class: 'baseline-drift', 'data-testid': 'baseline-drift', text: `Matching ${seasons.join(' and ').toLowerCase()} bills averaged ${rates}.${direction}` });
+}
+
+function peakAnatomy(analysis) {
+  const peak = analysis.depth?.peakAnatomy;
+  if (!peak) return '';
+  const group = peak.warmer ? 'summer and fall' : 'winter and spring';
+  const timing = analysis.irrigationLikely
+    ? peak.warmer ? 'This bill fell in the higher-use warmer months.' : 'This was a cooler-month peak, outside the usual warmer-month lift.'
+    : analysis.depth.seasonal?.coolerBills >= 2 && analysis.depth.seasonal?.warmerBills >= 2
+      ? `This bill fell in ${peak.season.toLowerCase()}, with little evidence of a higher-use warm season.`
+      : `This bill fell in ${peak.season.toLowerCase()}. More seasonal history can help explain the timing.`;
+  const context = peak.aboveOtherPercent === null ? ''
+    : peak.aboveOtherPercent >= 5
+      ? ` It was about ${number(peak.aboveOtherPercent)}% above the other ${group} bills.`
+      : ` The other ${group} bills were close to this level.`;
+  return timing + context;
+}
+
+function renderPeerTrend(analysis) {
+  const trend = analysis.depth?.peerTrend;
+  if (!trend) return null;
+  const { earlierPercent, laterPercent, changePoints } = trend;
+  const direction = Math.abs(changePoints) < 5 ? ''
+    : ` That is about ${number(Math.abs(changePoints))} percentage points ${changePoints > 0 ? 'higher' : 'lower'}.`;
+  return el('p', { class: 'peer-trend', 'data-testid': 'peer-trend',
+    text: `On matching seasons, use was about ${number(earlierPercent)}% of the file’s household average earlier and ${number(laterPercent)}% later.${direction}`
+  });
 }
 
 function renderAnswers(analysis) {
@@ -112,24 +151,26 @@ function renderAnswers(analysis) {
       el('h3', { text: 'Use your estimated normal day to compare bills.' }),
       answerNumber(number(baselineGpd), 'kpi-baseline'),
       renderPictogram(baselineGpd, normalIcons),
-      el('p', { text: hasUnusablePeerRatio(analysis) ? 'The file has too little usable information for a comparison with the household average.' : analysis.peerComparison })
+      el('p', { text: hasUnusablePeerRatio(analysis) ? 'The file has too little usable information for a comparison with the household average.' : analysis.peerComparison }),
+      peerBand(analysis.rows) ? null : renderPeerTrend(analysis)
     ]),
     el('section', { class: 'answer-card', 'data-testid': 'answer-peak' }, [
       el('p', { class: 'answer-question', text: 'When do I peak?' }),
       el('h3', { text: `${plainPeriod(peakPeriod.label)} was your highest-use bill.` }),
-      el('p', { text: 'Think about what changed at home around that bill.' }),
       answerNumber(number(peakPeriod.gpd), 'kpi-peak'),
       renderPictogram(peakPeriod.gpd, peakIcons),
       el('p', { text: peakDelta > 0
         ? `${number(peakDelta)} gallons per day above your normal use (${humanScale(peakDelta, true)}).`
-        : 'About the same as your normal daily use.' })
+        : 'About the same as your normal daily use.' }),
+      el('p', { class: 'peak-anatomy', 'data-testid': 'peak-anatomy', text: peakAnatomy(analysis) })
     ]),
     el('section', { class: `answer-card${baselineChange <= -10 ? ' answer-drop' : ''}`, 'data-testid': 'answer-change' }, [
       el('p', { class: 'answer-question', text: 'What changed?' }),
       el('h3', { text: changeHeading }),
-      el('p', { text: 'Compare the daily average of your earlier bills with your later bills.' }),
+      el('p', { text: 'Earliest third of bills compared with latest third.' }),
       answerNumber(signedChange, 'kpi-change'),
-      el('p', { class: 'human-scale', text: baselineChange === 0 ? 'No extra bathtubs a day.' : `That is ${humanScale(baselineChange, true)}.` })
+      el('p', { class: 'human-scale', text: baselineChange === 0 ? 'No extra bathtubs a day.' : `That is ${humanScale(baselineChange, true)}.` }),
+      renderBaselineDrift(analysis)
     ]),
     renderActionBrief(analysis)
   ]);
@@ -207,11 +248,16 @@ function renderPeriodBars(analysis) {
   const headline = peak.gpd > analysis.baselineGpd ? 'Bills above your usual use stand out.' : 'Bills shown stayed at or below normal use.';
   return el('section', { class: 'browser-chart-card period-chart', 'data-testid': 'period-chart' }, [
     el('h3', { text: headline }),
-    el('p', { text: 'Look at the dates to see which changes at home are worth checking.' }),
     el('p', { class: 'chart-unit', text: 'Gallons per day. Each bar is one bill.' }),
     chart,
     older.length ? el('p', { class: 'chart-history', text: `Showing your last 18 bills, back to ${plainPeriod(rows[0].label)}. Earlier bills averaged about ${number(olderAverage)} gallons per day (${humanScale(olderAverage)}).` }) : null
   ]);
+}
+
+function outdoorShareText(percent) {
+  if (percent < 5) return 'under 5%';
+  if (percent >= 95) return 'almost all';
+  return `roughly ${Math.round(percent / 5) * 5}%`;
 }
 
 function renderSeasonChart(analysis) {
@@ -221,6 +267,7 @@ function renderSeasonChart(analysis) {
   const hasWarm = observed.has('Summer') || observed.has('Fall');
   const canCompare = hasCool && hasWarm;
   const lift = analysis.seasonalLift;
+  const seasonal = analysis.depth?.seasonal;
   const headline = !canCompare ? `These bills cover only ${hasWarm ? 'warmer' : 'cooler'} months.`
     : lift > 0 ? 'Warmer months used more water.'
       : 'Warmer-month use was about the same or lower.';
@@ -233,7 +280,7 @@ function renderSeasonChart(analysis) {
     bar.style.width = `${value / max * 100}%`;
     bars.append(el('div', { class: `season-row season-${season.toLowerCase()}` }, [
       el('div', { class: 'season-reading' }, [
-        el('span', { class: 'season-name', text: season === 'Summer' && canCompare && lift > 0 ? 'Summer watering season' : season }),
+        el('span', { class: 'season-name', text: season === 'Summer' && analysis.irrigationLikely ? 'Summer watering season' : season }),
         hasBills ? el('strong', { text: `${number(value)} GPD` }) : el('strong', { text: 'No bills in this season' }),
         hasBills ? el('span', { class: 'season-scale', text: humanScale(value) }) : null
       ]),
@@ -246,15 +293,21 @@ function renderSeasonChart(analysis) {
       : `Summer averaged ${number(Math.abs(difference))} ${Math.abs(difference) === 1 ? 'gallon' : 'gallons'} per day ${difference > 0 ? 'more' : 'less'} than winter (${humanScale(difference, true)}).`;
   return el('section', { class: 'browser-chart-card season-chart', 'data-testid': 'season-chart' }, [
     el('h3', { text: headline }),
-    el('p', { text: 'Compare the seasons with changes at home and outdoors.' }),
     el('p', { class: 'chart-unit', text: 'Average gallons per day (GPD) by season. Bars share a zero baseline.' }),
     bars,
     pairSummary ? el('p', { class: 'season-pair-summary human-scale', text: pairSummary }) : null,
+    seasonal ? el('p', { class: 'season-decomposition', 'data-testid': 'season-decomposition',
+      text: `Cooler bills averaged about ${number(seasonal.coolerGpd)} gallons per day (${humanScale(seasonal.coolerGpd)}), a rough indoor-use starting point including any water used outside.`
+    }) : null,
     canCompare ? el('p', { class: 'season-lift' }, [
-      lift > 0 ? 'Across summer and fall, use averaged ' : 'Summer and fall showed no increase over winter and spring (',
+      lift > 0 ? 'Across summer and fall, the estimated seasonal add-on averaged about ' : 'Summer and fall showed no increase over winter and spring (',
       el('strong', { 'data-testid': 'kpi-seasonal-lift', text: `${number(lift)} GPD` }),
-      lift > 0 ? ` more than winter and spring (${humanScale(lift, true)}).` : ', no extra bathtubs a day).'
-    ]) : null
+      lift > 0 ? ` above winter and spring (${humanScale(lift, true)}).` : ', no extra bathtubs a day).'
+    ]) : null,
+    analysis.irrigationLikely && Number.isFinite(seasonal?.outdoorSharePercent)
+      ? el('p', { class: 'outdoor-share', 'data-testid': 'outdoor-share',
+        text: `If all the warmer-month extra came from outside, the estimated outdoor share is ${outdoorShareText(seasonal.outdoorSharePercent)} of use, give or take. Pool fills and who was home can change the gap.`
+      }) : null
   ]);
 }
 
@@ -292,9 +345,10 @@ function renderPeerBand(analysis) {
       : 'Your use falls within the file’s household reference band.';
   return el('section', { class: 'browser-chart-card peer-chart', 'data-testid': 'peer-chart' }, [
     el('h3', { text: headline }),
-    el('p', { text: 'The file’s household benchmarks give you context. Household size, people at home, outdoor watering, and plumbing can affect use.' }),
+    el('p', { text: 'The file’s household benchmarks give context. Household size, routines and outdoor use vary.' }),
     el('p', { class: 'chart-unit', text: `Average gallons per day across ${bills} bills with both benchmarks, rounded. The shaded range spans the two references.` }),
-    band
+    band,
+    renderPeerTrend(analysis)
   ]);
 }
 
@@ -312,142 +366,68 @@ function confidenceFor(analysis) {
   return 'Compare the clues with what changed at home or in your yard.';
 }
 
-function nextChecksFor(analysis) {
-  if (Array.isArray(analysis.recommendedChecks) && analysis.recommendedChecks.length) {
-    return analysis.recommendedChecks;
-  }
-  const checks = [];
-  if (analysis.seasonalLift >= 45) {
-    checks.push('Try each part of your watering system and look for spray onto pavement, stuck valves, runoff, broken sprinklers, or dry plants.');
-  } else {
-    checks.push('Compare the highest-use period with weather, guests, laundry, showers, and any yard or controller changes.');
-  }
-  if (analysis.baselineRising && analysis.baselineChange >= 30) {
-    checks.push('Try a toilet dye test and watch the water meter with everything turned off to see whether there is more to check.');
-  } else if (analysis.baselineChange <= -25) {
-    checks.push('Write down what changed, such as plumbing repairs, sprinkler settings, travel, plants, or new habits.');
-  } else {
-    checks.push('Use the normal daily use estimate as a reference point when the next bill arrives.');
-  }
-  if (analysis.invalidRows || analysis.warnings.length) {
-    checks.push('Read the file notes and check how many days each bill covers before comparing bills.');
-  }
-  checks.push('Use EBMUD directly for billing, rebates, outages, water quality, assistance, or emergency service questions.');
-  return checks.slice(0, 4);
-}
-
 function renderActionBrief(analysis) {
   const brief = analysis.actionBrief;
-  // The exact daily figures have a home in the opening change answer and
-  // season chart. Give the action its own human-scale reason here.
-  const proof = brief?.title === 'Start outside.'
+  // The numerical evidence already has a home in the preceding answers and charts.
+  const proof = brief.proofKind === 'seasonal'
     ? `The warmer-month gap is ${humanScale(analysis.seasonalLift, true)}.`
-    : brief?.title === 'Start with your usual daily use.'
-      ? `Later bills show ${humanScale(analysis.baselineChange, true)}.`
-      : brief ? 'Use the highest bill above to recall what was different.' : null;
+    : brief.proofKind === 'rising' || brief.proofKind === 'reduction'
+      ? `Later bills show ${humanScale(analysis.baselineChange, true)}.` : null;
   return el('section', { class: 'answer-card action-brief-card', 'data-testid': 'answer-first-check' }, [
     el('p', { class: 'answer-question', text: 'What do I check first?' }),
-    el('h3', { text: brief?.title || nextChecksFor(analysis)[0] }),
-    brief ? el('p', { text: brief.detail }) : null,
+    el('h3', { text: brief.title }),
+    el('p', { text: brief.detail }),
     proof ? el('p', { class: 'human-scale', text: proof }) : null
   ]);
 }
 
-const checkDetails = [
-  { prefix: 'Think about', order: 0, done: 'you have a note about what changed around that bill.' },
-  { prefix: 'Compare the highest-use', order: 0, done: 'you have a note about what changed around that bill.' },
-  { prefix: 'Check your sprinkler timer', order: 0, done: 'you have written down the days, start times, and minutes.' },
-  { prefix: 'Write down what changed', order: 0, done: 'you have a note you can compare with your next bill.' },
-  { prefix: 'Read the file notes', order: 0, done: 'you have checked the bill lengths and any skipped rows.' },
-  { prefix: 'Run each part', order: 1, done: 'you have watched each zone run and noted any spots to check.' },
-  { prefix: 'Try each part', order: 1, done: 'you have watched each zone run and noted any spots to check.' },
-  { prefix: 'Try a toilet dye test', order: 1, done: 'you have noted whether dye entered the bowl or the meter moved with everything off.' },
-  { prefix: 'If use jumps around', order: 1, done: 'you have noted any differences in your watering settings or routines.' },
-  { prefix: 'If the numbers stay the same', order: 1, done: 'you have checked the bill lengths and noted whether the meter changes when water is used.' },
-  { prefix: 'Use the normal daily use estimate', order: 2, done: 'you have saved this report to compare with the next one.' }
-];
-
-function renderFixtureWorksheet(analysis) {
-  const intro = analysis.baselineRising && analysis.baselineChange >= 30
-    ? 'Your usual daily use has gone up, so start with the toilet dye test. Routines and watering changes are also worth checking.'
-    : 'These details can help you follow up on a pattern clue.';
-  const items = [
-    'Put food coloring in the toilet tank and wait 15 minutes without flushing. If color appears in the bowl, check the rubber flap at the bottom of the tank.',
-    'Turn off anything using water inside and outside and watch the meter for about 10 minutes. If it moves with everything off, look for more clues.',
-    'Jiggle the toilet handle, check the valve and the chain on the rubber flap, and listen for hissing or refilling between flushes.',
-    'Check faucets and showers for steady drips, including under sinks.'
-  ];
-  return el('details', { class: 'report-details fixture-worksheet', 'data-testid': 'fixture-worksheet' }, [
-    el('summary', { text: 'How to check toilets, faucets, and the meter' }),
-    el('p', { class: 'worksheet-intro', text: intro }),
-    el('ol', { class: 'fixture-steps' }, items.map((item) => el('li', { text: item }))),
-    el('p', { text: 'These checks can show possible leak clues. For a diagnosis or inspection, ask a plumber.' })
+function renderNextChecks(analysis) {
+  const list = el('ol', { class: 'next-check-list', 'aria-label': 'Prioritized checks to try before your next bill' });
+  for (const check of analysis.recommendations) {
+    const resource = officialResources[check.resource];
+    list.append(el('li', { class: 'check-item', dataset: { check: check.id } }, [
+      el('label', { class: 'check-step' }, [
+        el('input', { type: 'checkbox' }),
+        el('span', {}, [
+          el('strong', { class: 'check-title', text: check.title }),
+          el('span', { class: 'check-effort', text: check.effort }),
+          el('span', { class: 'check-instructions', text: check.steps }),
+          el('span', { class: 'check-done', text: `Done when ${check.done}` })
+        ])
+      ]),
+      el('details', { class: 'report-details check-help' }, [
+        el('summary', { text: check.help }),
+        el('a', { class: 'check-resource', href: resource.href, target: '_blank', rel: 'noreferrer', text: `EBMUD ${resource.title}` })
+      ])
+    ]));
+  }
+  return el('section', { class: 'next-checks-card', 'data-testid': 'browser-summary' }, [
+    el('h3', { text: analysis.insights[0].title }),
+    el('p', { class: 'data-story', text: analysis.dataStory }),
+    list
   ]);
 }
 
-function renderNextChecks(analysis) {
-  const mainInsight = displayInsights(analysis)[0];
-  const checks = nextChecksFor(analysis).filter((check) => !check.startsWith('Use EBMUD directly'))
-    .map((check) => ({ check, ...(checkDetails.find((item) => check.startsWith(item.prefix)) || {
-      order: 1, done: 'you have made a note of what you found.'
-    }) }))
-    .sort((a, b) => a.order - b.order);
-  if (!checks.some(({ order }) => order === 2)) {
-    checks.push({ check: 'Keep a copy of this report and compare it with your next bill.', done: 'you have noted your findings and saved the report.' });
-  }
-  const list = el('ul', { class: 'next-check-list', 'aria-label': 'Checks to try before your next bill' });
-  for (const { check, done } of checks) {
-    list.append(el('li', {}, [el('label', { class: 'check-step' }, [
-      el('input', { type: 'checkbox' }),
-      el('span', {}, [
-        el('strong', { text: check.replace(analysis.peakPeriod.label, plainPeriod(analysis.peakPeriod.label)) }),
-        el('span', { class: 'check-done', text: `Done when ${done}` })
-      ])
-    ])]));
-  }
-  const story = mainInsight.icon === 'speed'
-    ? 'Steady use can be normal. Compare your bill lengths and routines before checking the meter.'
-    : analysis.dataStory?.startsWith('Warmer periods averaged')
-      ? analysis.dataStory.replace(/^Warmer periods averaged[^.]+\. /, '')
-      : analysis.baselineRising
-        ? 'Compare the later bills with changes in your routines before checking fixtures.'
-        : 'Check what changed around your highest bill and use the steps below to plan your next check.';
-  return el('section', { class: 'next-checks-card', 'data-testid': 'browser-summary' }, [
-    el('h3', { text: mainInsight.title }),
-    el('p', { class: 'data-story', text: story }),
-    el('p', { class: 'check-intro', text: 'Work through the checks that fit your home before your next bill.' }),
-    list,
-    renderFixtureWorksheet(analysis),
-    el('p', { class: 'official-check', text: 'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.' }),
-    el('div', { class: 'browser-official-links' }, [el('a', {
-      href: reportOfficialLinks.find((item) => item.title === 'Leaks and high bills').href,
-      target: '_blank', rel: 'noreferrer', text: 'EBMUD leaks and high bills guidance'
-    })])
+function renderSavingsScenario(item) {
+  return el('article', { class: 'savings-opportunity', dataset: { kind: item.kind } }, [
+    el('h4', { text: item.title }),
+    el('p', { text: item.detail }),
+    el('p', { class: 'human-scale savings-equivalent', text: `That is ${weeklyBathtubs(item)}.` }),
+    item.kind === 'warmer-season' ? el('p', { text: `Or ${savingsEquivalent(item)}, using about ${HOSE_GALLONS_PER_MINUTE} gallons a minute.` }) : null
   ]);
 }
 
 function renderSavingsLab(analysis) {
-  const list = el('div', { class: 'savings-opportunity-list' });
-  const opportunities = (analysis.savingsOpportunities || []).slice(0, 3);
-  for (const item of opportunities) {
-    const equivalent = savingsEquivalent(item);
-    list.append(el('article', { class: 'savings-opportunity' }, [
-      el('h4', { text: item.title }),
-      el('p', { text: item.detail.replace(analysis.peakPeriod.label, plainPeriod(analysis.peakPeriod.label)) }),
-      equivalent ? el('p', { class: 'human-scale savings-equivalent', text: `That is ${equivalent} over that time.` }) : null
-    ]));
-  }
-  const subhead = analysis.totalOpportunityGallons > 0
-    ? `About ${analysis.shareCard?.stat || `${number(analysis.totalOpportunityGallons)} gallons`} of possible extra use are worth checking.`
-    : 'Your next bill can help you see what changed.';
+  const [primary, ...otherScenarios] = analysis.savingsOpportunities;
+  if (!primary) return null;
   return el('section', { class: 'savings-lab-card' }, [
-    el('h3', { text: 'Small changes can add up between bills.' }),
-    el('p', { text: 'Use these volume estimates to decide whether a check is worth your time.' }),
-    el('p', { class: 'savings-total', text: subhead }),
-    list,
-    opportunities.some((item) => item.kind === 'warmer-season')
-      ? el('p', { text: `The garden-hose comparison assumes about ${HOSE_GALLONS_PER_MINUTE} gallons a minute.` }) : null,
-    el('p', { class: 'tiny-disclaimer', text: 'These estimates suggest what to check. Your bill depends on water use at home, what EBMUD charges, and any drought rules. The total includes only a portion of the highest bill’s extra water.' })
+    el('h3', { text: 'What-if savings estimates' }),
+    renderSavingsScenario(primary),
+    otherScenarios.length ? el('details', { class: 'report-details alternate-scenarios' }, [
+      el('summary', { text: 'Another what-if estimate' }),
+      ...otherScenarios.map(renderSavingsScenario)
+    ]) : null,
+    el('p', { class: 'tiny-disclaimer', text: 'These estimates use your bills. Actual savings depend on what you find. Each example stands on its own.' })
   ]);
 }
 
@@ -466,15 +446,16 @@ export function buildShareText(analysis) {
 function renderShareCard(analysis) {
   const card = analysis.shareCard || {};
   const stat = card.stat || `${analysis.baselineGpd} gallons per day`;
-  const dailyValue = stat.match(/^([\d,]+) gallons per day$/);
+  const dailyValue = stat.match(/^([\d,.]+) gallons per day$/);
+  const savingVolume = stat.match(/^About (.+) gallons?$/);
   return el('section', { class: 'share-card', 'data-testid': 'share-card' }, [
     el('div', { class: 'share-card-preview', role: 'group', 'aria-label': 'Shareable Mud Buddy summary card' }, [
       el('span', { class: 'share-card-eyebrow', text: card.eyebrow || 'Mud Buddy water use summary' }),
       el('h3', { text: card.title || 'I found a few things to check.' }),
       el('p', { text: card.body || 'My private report suggested a few things to check at home.' }),
       el('div', { class: 'share-card-stat' }, [
-        el('strong', { text: stat }),
-        el('span', { text: card.statLabel || 'normal daily use estimate' }),
+        el('strong', { text: savingVolume ? `About ${savingVolume[1]}` : stat }),
+        el('span', { text: savingVolume ? `gallons in a ${card.statLabel}` : card.statLabel || 'normal daily use estimate' }),
         dailyValue ? el('span', { text: humanScale(Number(dailyValue[1].replaceAll(',', ''))) }) : null
       ]),
       el('small', { text: 'This summary leaves out your address, account number, file name, individual readings, and sign-in details.' })
@@ -488,19 +469,15 @@ function renderShareCard(analysis) {
 }
 
 function renderInsightList(analysis) {
-  const supportingInsights = displayInsights(analysis).slice(1);
+  const supportingInsights = analysis.insights.slice(1);
   if (!supportingInsights.length) return null;
   const list = el('div', { class: 'insight-list' });
   for (const insight of supportingInsights) {
-    // Quantities already appear in the four answers and charts.
-    const detail = insight.icon === 'yard' ? 'Compare the warmer bills with when you watered outside.'
-      : insight.icon === 'plumbing' ? insight.text.replace(/^Recent bills show[^.]+\. /, '')
-        : insight.text;
     list.append(el('article', {}, [
       iconGlyph(insight.icon),
       el('div', {}, [
         el('strong', { text: insight.title }),
-        el('p', { text: withDailyScale(detail) })
+        el('p', { text: withDailyScale(insight.text) })
       ])
     ]));
   }
@@ -536,7 +513,8 @@ function renderMethodDetails(analysis) {
   return el('details', { class: 'method-details report-details' }, [
     el('summary', { text: 'How Mud Buddy found these clues' }),
     el('p', { text: confidenceFor(analysis) }),
-    el('p', { text: 'Mud Buddy estimates your usual daily use from winter and spring bills when available, using recent bills when there are enough. It compares warmer and cooler months, then compares the earliest third of the bills with the latest third.' }),
+    el('p', { text: 'Mud Buddy estimates usual daily use from recent winter and spring bills when available. The change answer compares the earliest third of bills with the latest third. The separate cooler-month and household-reference comparisons give matching seasons equal weight and need at least two usable bills in each window.' }),
+    el('p', { text: 'The possible seasonal outdoor share estimates the warmer-bill volume above the cooler daily rate, divided by the volume estimated from gallons per day and bill lengths. Indoor and outdoor uses can overlap. What-if estimates multiply a stated daily change by an example number of days.' }),
     el('p', { text: 'Gallons per day (GPD) is an average over all the days in a bill. Averages and changes show patterns worth checking. Household routines, weather, fixtures and watering can help explain them.' }),
     el('p', { text: 'Use the same daily volume comparison when you review your next file.' })
   ]);
@@ -549,7 +527,7 @@ function renderGlossary() {
       el('dt', { text: 'Gallons per day (GPD)' }), el('dd', { text: 'The average water used each day during a bill.' }),
       el('dt', { text: 'Bathtubs, toilet flushes and hose time' }), el('dd', { text: `For volume comparisons, Mud Buddy uses about ${BATHTUB_GALLONS} gallons per bathtub, ${FLUSH_GALLONS} gallons per toilet flush, and ${HOSE_GALLONS_PER_MINUTE} gallons a minute for a garden hose.` }),
       el('dt', { text: 'Billing units (CCF)' }), el('dd', { text: 'Each EBMUD billing unit equals 748 gallons.' }),
-      el('dt', { text: 'Normal daily use' }), el('dd', { text: 'An estimate of how much water you use each day when you water less outside.' }),
+      el('dt', { text: 'Normal daily use' }), el('dd', { text: 'An estimated daily rate from cooler bills when available, including any water used outside.' }),
       el('dt', { text: 'Household references' }), el('dd', { text: 'The household average and top 20% figures shown in the file EBMUD gives you. Every household is different.' })
     ])
   ]);
