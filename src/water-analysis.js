@@ -1,7 +1,11 @@
 import { GAL_PER_CCF } from './ebmud-csv.js';
+import { buildRecommendationPlan } from './water-recommendations.js';
 
-const DAYS_PER_YEAR = 365;
 const WATERING_SEASON_DAYS = 150;
+const EXAMPLE_MONTH_DAYS = 30;
+const COOLER_SEASONS = ['Winter', 'Spring'];
+const WARMER_SEASONS = ['Summer', 'Fall'];
+const SEASONS = [...COOLER_SEASONS, ...WARMER_SEASONS];
 
 function avg(values) {
   const xs = values.filter((value) => Number.isFinite(value));
@@ -32,10 +36,6 @@ function signedGpd(value) {
   return `${rounded > 0 ? '+' : ''}${rounded} GPD`;
 }
 
-function gallonsPerDayToYear(value) {
-  return Math.max(0, Math.round(value * DAYS_PER_YEAR));
-}
-
 function gallonsForDays(value, days) {
   return Math.max(0, Math.round(value * days));
 }
@@ -43,8 +43,7 @@ function gallonsForDays(value, days) {
 function formatGallons(value) {
   const rounded = Math.max(0, Math.round(value));
   if (rounded >= 1000000) return `${round(rounded / 1000000, 1)} million gallons`;
-  if (rounded >= 1000) return `${(Math.round(rounded / 1000) * 1000).toLocaleString()} gallons`;
-  return `${rounded.toLocaleString()} gallons`;
+  return `${rounded.toLocaleString('en-US')} ${rounded === 1 ? 'gallon' : 'gallons'}`;
 }
 
 function formatMonth(date) {
@@ -56,7 +55,11 @@ function seasonAverage(rows, season) {
 }
 
 function isCoolerPeriod(row) {
-  return row.season === 'Winter' || row.season === 'Spring';
+  return COOLER_SEASONS.includes(row.season);
+}
+
+function householdRatio(row) {
+  return Number.isFinite(row.avg) && row.avg > 0 && Number.isFinite(row.gpd / row.avg) ? row.gpd / row.avg : null;
 }
 
 export function estimateBaseline(rows) {
@@ -79,193 +82,254 @@ function computeWaterMetrics(rows, invalidRows) {
   const gpdStdDev = stddev(gpdValues);
   const gpdRange = Math.max(...gpdValues) - Math.min(...gpdValues);
   const peak = rows.reduce((best, row) => (row.gpd > best.gpd ? row : best), rows[0]);
-  const winterSpring = avg(rows.filter(isCoolerPeriod).map((row) => row.gpd));
-  const summerFall = avg(rows.filter((row) => ['Summer', 'Fall'].includes(row.season)).map((row) => row.gpd));
-  const seasonalLift = Math.max(0, Math.round(summerFall - winterSpring));
+  const coolerRows = rows.filter(isCoolerPeriod);
+  const warmerRows = rows.filter((row) => !isCoolerPeriod(row));
+  const winterSpring = avg(coolerRows.map((row) => row.gpd));
+  const summerFall = avg(warmerRows.map((row) => row.gpd));
+  const seasonalLift = coolerRows.length && warmerRows.length ? Math.max(0, Math.round(summerFall - winterSpring)) : 0;
   const seasonalLiftPct = winterSpring > 0 ? seasonalLift / winterSpring : 0;
-  const peerRows = rows.filter((row) => Number.isFinite(row.avg));
-  const peerRatio = peerRows.length ? avg(peerRows.map((row) => row.gpd / row.avg)) : null;
+  const peerRatios = rows.map(householdRatio).filter(Number.isFinite);
+  const peerRatio = peerRatios.length ? avg(peerRatios) : null;
   const firstThird = rows.slice(0, Math.max(1, Math.floor(rows.length / 3)));
   const lastThird = rows.slice(-Math.max(1, Math.floor(rows.length / 3)));
-  const baselineChange = avg(lastThird.map((row) => row.gpd)) - avg(firstThird.map((row) => row.gpd));
   const firstThirdAvg = avg(firstThird.map((row) => row.gpd));
+  const lastThirdAvg = avg(lastThird.map((row) => row.gpd));
+  const baselineChange = lastThirdAvg - firstThirdAvg;
   const baselineChangePct = firstThirdAvg > 0 ? baselineChange / firstThirdAvg : 0;
   const peakDelta = Math.round(peak.gpd - baselineGpd);
-  const peakSeasonOutdoor = ['Summer', 'Fall'].includes(peak.season);
+  const peakSeasonOutdoor = !isCoolerPeriod(peak);
   const hasPartialData = rows.length < 8;
   const estimatedReadDays = Number.isFinite(peak.days) && peak.days > 0 ? peak.days : 30;
   const peakExcessGallons = gallonsForDays(Math.max(0, peakDelta), estimatedReadDays);
-  const outdoorOpportunityGallons = gallonsForDays(seasonalLift * 0.25, WATERING_SEASON_DAYS);
   const dataQualityNote = `${rows.length} billing period${rows.length === 1 ? '' : 's'} read and ${invalidRows.length} line${invalidRows.length === 1 ? '' : 's'} skipped.`;
 
   return {
-    baselineGpd,
-    totalCcf,
-    totalGallons,
-    avgGpd,
-    gpdStdDev,
-    gpdRange,
-    peak,
-    winterSpring,
-    summerFall,
-    seasonalLift,
-    seasonalLiftPct,
-    peerRatio,
-    firstThird,
-    lastThird,
-    baselineChange,
-    firstThirdAvg,
-    baselineChangePct,
-    peakDelta,
-    peakSeasonOutdoor,
-    hasPartialData,
-    estimatedReadDays,
-    peakExcessGallons,
-    outdoorOpportunityGallons,
-    dataQualityNote
+    baselineGpd, totalCcf, totalGallons, avgGpd, gpdStdDev, gpdRange, peak,
+    coolerRows, warmerRows, winterSpring, summerFall, seasonalLift, seasonalLiftPct,
+    peerRatio, firstThird, lastThird, baselineChange, baselineChangePct, peakDelta,
+    peakSeasonOutdoor, hasPartialData, estimatedReadDays, peakExcessGallons, dataQualityNote
   };
 }
 
-function detectWaterPatterns(metrics, rows) {
-  const { firstThird, lastThird, baselineChange, baselineChangePct } = metrics;
-  const irrigationLikely = metrics.seasonalLift >= 45 || (metrics.peakSeasonOutdoor && metrics.peakDelta >= 75 && metrics.seasonalLiftPct >= 0.18);
-  const useRising = baselineChange >= 30 || baselineChangePct >= 0.18;
-  const earlierCoolGpd = firstThird.filter(isCoolerPeriod).map((row) => row.gpd);
-  const earlierCoolAverage = avg(earlierCoolGpd);
-  const laterCoolAverage = avg(lastThird.filter(isCoolerPeriod).map((row) => row.gpd));
-  const coolerDifference = Math.abs(laterCoolAverage - earlierCoolAverage);
-  // Check cooler use only when both windows cover the same mix of seasons.
-  const comparableSeasons = earlierCoolGpd.length >= 2 && earlierCoolGpd.length < firstThird.length
-    && firstThird.every((row, index) => row.season === lastThird[index].season);
-  const warmerSeasonIncrease = irrigationLikely && useRising && comparableSeasons
-    && coolerDifference < Math.min(30, baselineChange) && coolerDifference <= earlierCoolAverage * 0.18;
+// Compare only seasons represented in both windows and give each common season
+// equal weight so a change in the mix of bills cannot create the difference.
+function compareMatchingSeasons(earlier, later, seasons, measure) {
+  const comparisons = [];
+  for (const season of seasons) {
+    const before = earlier.filter((row) => row.season === season).map(measure).filter(Number.isFinite);
+    const after = later.filter((row) => row.season === season).map(measure).filter(Number.isFinite);
+    if (before.length && after.length) comparisons.push({ season, before, after });
+  }
+  const earlierBills = comparisons.reduce((sum, item) => sum + item.before.length, 0);
+  const laterBills = comparisons.reduce((sum, item) => sum + item.after.length, 0);
+  if (earlierBills < 2 || laterBills < 2) return null;
+  return {
+    seasons: comparisons.map((item) => item.season),
+    earlierBills,
+    laterBills,
+    earlierAverage: avg(comparisons.map((item) => avg(item.before))),
+    laterAverage: avg(comparisons.map((item) => avg(item.after)))
+  };
+}
+
+function compareCoolerUse(firstThird, lastThird) {
+  const comparison = compareMatchingSeasons(firstThird, lastThird, COOLER_SEASONS, (row) => row.gpd);
+  if (!comparison) return null;
+  const { earlierAverage, laterAverage, ...coverage } = comparison;
+  const earlierGpd = Math.round(earlierAverage);
+  const laterGpd = Math.round(laterAverage);
+  const changeGpd = laterGpd - earlierGpd;
+  if (!Number.isFinite(earlierGpd) || !Number.isFinite(laterGpd)) return null;
+  const changePercent = earlierGpd > 0 ? Math.round(changeGpd / earlierGpd * 100) : null;
+  return { ...coverage, earlierGpd, laterGpd, changeGpd, changePercent };
+}
+
+function comparePeerPosition(firstThird, lastThird) {
+  const comparison = compareMatchingSeasons(firstThird, lastThird, SEASONS, householdRatio);
+  if (!comparison) return null;
+  const { earlierAverage, laterAverage, ...coverage } = comparison;
+  const earlierPercent = Math.round(earlierAverage * 100);
+  const laterPercent = Math.round(laterAverage * 100);
+  if (!Number.isFinite(earlierPercent) || !Number.isFinite(laterPercent)) return null;
+  return { ...coverage, earlierPercent, laterPercent, changePoints: laterPercent - earlierPercent };
+}
+
+function analyzeSeasonalUse(metrics) {
+  const { coolerRows, warmerRows, winterSpring, summerFall, seasonalLift } = metrics;
+  if (!coolerRows.length || !warmerRows.length) return null;
+  // Estimate the share of recorded volume above a cooler-day rate on warm
+  // billing days. This is a possible seasonal component, not a meter split.
+  const volume = (bills) => bills.reduce((sum, row) => sum + row.gpd * row.days, 0);
+  const warmVolume = volume(warmerRows);
+  const allVolume = volume(coolerRows) + warmVolume;
+  const warmDays = warmerRows.reduce((sum, row) => sum + row.days, 0);
+  const seasonalVolume = Math.max(0, warmVolume - winterSpring * warmDays);
+  const outdoorSharePercent = coolerRows.length >= 2 && warmerRows.length >= 2 && seasonalLift > 0 && Number.isFinite(allVolume) && allVolume > 0 && seasonalVolume > 0
+    ? seasonalVolume / allVolume * 100 : null;
+  return {
+    coolerGpd: Math.round(winterSpring),
+    warmerGpd: Math.round(summerFall),
+    coolerBills: coolerRows.length,
+    warmerBills: warmerRows.length,
+    outdoorSharePercent
+  };
+}
+
+function analyzePeak(metrics) {
+  const { peak, peakSeasonOutdoor, warmerRows, coolerRows } = metrics;
+  const others = (peakSeasonOutdoor ? warmerRows : coolerRows).filter((row) => row !== peak);
+  const otherGpd = others.length >= 2 ? avg(others.map((row) => row.gpd)) : null;
+  return {
+    season: peak.season,
+    warmer: peakSeasonOutdoor,
+    otherBills: others.length,
+    otherGpd: otherGpd === null ? null : Math.round(otherGpd),
+    aboveOtherPercent: otherGpd > 0 ? Math.round((peak.gpd - otherGpd) / otherGpd * 100) : null
+  };
+}
+
+function detectWaterPatterns(metrics, depth, rows) {
+  const { baselineChange, baselineChangePct } = metrics;
+  const seasonal = depth?.seasonal;
+  const coolerDrift = depth?.baselineDrift;
+  // Both parts of the year need repeated bills before recommending outdoor
+  // checks on the strength of a warm-month difference.
+  const irrigationLikely = Boolean(seasonal && seasonal.coolerBills >= 2 && seasonal.warmerBills >= 2
+    && (metrics.seasonalLift >= 45 || (metrics.peakSeasonOutdoor && metrics.peakDelta >= 75 && metrics.seasonalLiftPct >= 0.18)));
+  const useRising = rows.length > 3 && (baselineChange >= 30 || (baselineChange >= 10 && baselineChangePct >= 0.18));
+  const coolerRising = coolerDrift && (coolerDrift.changeGpd >= 30 || (coolerDrift.changeGpd >= 10 && coolerDrift.changePercent >= 18));
+  const warmerDrift = irrigationLikely && useRising
+    ? compareMatchingSeasons(metrics.firstThird, metrics.lastThird, WARMER_SEASONS, (row) => row.gpd) : null;
+  const warmerSeasonIncrease = Boolean(warmerDrift && warmerDrift.laterAverage - warmerDrift.earlierAverage >= 10
+    && coolerDrift && Math.abs(coolerDrift.changeGpd) < Math.min(30, baselineChange)
+    && Math.abs(coolerDrift.changePercent ?? 0) <= 18);
   return {
     irrigationLikely,
     warmerSeasonIncrease,
-    baselineRising: useRising && !warmerSeasonIncrease,
-    baselineDropping: baselineChange <= -25 || baselineChangePct <= -0.15,
+    baselineRising: Boolean(useRising && (coolerDrift ? coolerRising : !irrigationLikely)),
+    baselineDropping: rows.length > 3 && (baselineChange <= -25 || (baselineChange <= -10 && baselineChangePct <= -0.15)),
     erraticPattern: rows.length >= 8 && metrics.gpdStdDev >= Math.max(55, metrics.avgGpd * 0.24) && metrics.gpdRange >= 120,
     flatlinePattern: rows.length >= 8 && metrics.gpdStdDev <= Math.max(8, metrics.avgGpd * 0.045)
   };
 }
 
+function recommendationPattern(metrics, patterns, depth, rows) {
+  if (rows.length <= 3) return 'snapshot';
+  if (patterns.baselineDropping) return 'reduction';
+  // When both signals are present, compare their daily sizes before ranking
+  // checks. A larger warm-month gap and free outdoor checks lead in that case.
+  const coolerIncrease = depth.baselineDrift?.changeGpd ?? metrics.baselineChange;
+  if (patterns.irrigationLikely && (!patterns.baselineRising || metrics.seasonalLift > coolerIncrease)) return 'seasonal';
+  if (patterns.baselineRising) return 'rising';
+  if (patterns.flatlinePattern && metrics.peerRatio > 1.15) return 'steady-high';
+  if (patterns.erraticPattern || metrics.peakDelta >= 40) return 'variable';
+  return 'steady';
+}
+
+function savingsScenario(kind, title, sourceGpd, fraction, periodDays, premise) {
+  const volumeGallons = gallonsForDays(sourceGpd * fraction, periodDays);
+  if (!Number.isFinite(volumeGallons) || !volumeGallons) return null;
+  const gallons = formatGallons(volumeGallons);
+  return {
+    kind, title, volumeGallons, periodDays, gallons,
+    detail: `${premise}, that is about ${gallons} less ${kind === 'warmer-season' ? 'over a 150-day watering season' : `over ${periodDays} days`}.`
+  };
+}
+
+function buildSavingsScenarios(metrics, patterns, depth, focus) {
+  if (focus === 'snapshot') return [];
+  const warmer = () => savingsScenario('warmer-season', 'A quarter less warmer-month extra use',
+    metrics.seasonalLift, 0.25, WATERING_SEASON_DAYS, 'If you could avoid a quarter of the extra daily use in summer and fall');
+  const dailyIncrease = () => {
+    const coolerRise = depth.baselineDrift?.changeGpd;
+    const useCoolerRise = coolerRise >= 10;
+    return savingsScenario('daily-increase', 'A quarter less of the daily increase',
+      useCoolerRise ? coolerRise : metrics.baselineChange, 0.25, EXAMPLE_MONTH_DAYS,
+      `If you could avoid a quarter of the increase ${useCoolerRise ? 'on comparable cooler-season bills' : 'on later bills'}`);
+  };
+  const scenarios = [];
+  if (focus === 'reduction') {
+    scenarios.push(savingsScenario('keep-reduction', 'Keeping the lower use',
+      -metrics.baselineChange, 1, EXAMPLE_MONTH_DAYS, 'If you kept the lower daily use on later bills compared with the earlier pace'));
+  } else if (focus === 'rising') {
+    scenarios.push(dailyIncrease());
+  } else if (focus === 'variable' && metrics.peakExcessGallons > 0) {
+    scenarios.push(savingsScenario('peak-excess', 'A future bill closer to normal use',
+      Math.max(0, metrics.peakDelta), 1, metrics.estimatedReadDays,
+      'If a future bill of the same length used your normal daily rate instead of the highest rate'));
+  } else if (focus !== 'seasonal') {
+    scenarios.push(savingsScenario('everyday-change', 'A tenth less on a usual day',
+      metrics.baselineGpd, 0.1, EXAMPLE_MONTH_DAYS, 'If you wanted to try using a tenth less on your usual day'));
+  }
+  if (patterns.irrigationLikely) scenarios.push(warmer());
+  if (focus === 'seasonal' && patterns.baselineRising) scenarios.push(dailyIncrease());
+  return scenarios.filter(Boolean);
+}
+
+function supportingInsights(metrics, patterns, focus) {
+  const insights = [];
+  if (focus === 'snapshot') return insights;
+  if (metrics.hasPartialData) {
+    insights.push({ icon: 'query_stats', title: 'This is a short stretch of history.', text: 'Add more bills to see whether the changes last.' });
+  }
+  if (patterns.warmerSeasonIncrease) {
+    insights.push({
+      icon: 'query_stats', title: 'Recent warmer-season use is higher.',
+      text: 'Use in the comparable cooler months stayed close to earlier levels. Look for changes in the warmer months.'
+    });
+  }
+  if (patterns.baselineRising && focus === 'seasonal') {
+    insights.push({
+      icon: 'plumbing', title: 'Comparable cooler-month use is also higher.',
+      text: 'A fixture check can help you investigate the daily increase after the outdoor checks.'
+    });
+  }
+  if (patterns.irrigationLikely && focus !== 'seasonal') {
+    insights.push({
+      icon: 'yard', title: 'The warmer months still stand out.',
+      text: 'If you water outside, the seasonal difference is another place to look for possible savings.'
+    });
+  }
+  if (patterns.erraticPattern) {
+    insights.push({
+      icon: 'tune', title: 'The pattern jumps around.',
+      text: 'Look for changes in routines, guests, repairs, weather, bill lengths or plumbing problems that come and go.'
+    });
+  }
+  if (patterns.flatlinePattern) {
+    insights.push({
+      icon: 'speed', title: 'Usage is unusually flat.',
+      text: 'Steady use can be normal. If your routines changed but the bills stayed about the same, compare the number of days each bill covers.'
+    });
+  }
+  return insights;
+}
+
 export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   const metrics = computeWaterMetrics(rows, invalidRows);
-  const patterns = detectWaterPatterns(metrics, rows);
   const {
-    baselineGpd,
-    totalCcf,
-    totalGallons,
-    avgGpd,
-    gpdStdDev,
-    peak,
-    seasonalLift,
-    peerRatio,
-    baselineChange,
-    peakDelta,
-    peakSeasonOutdoor,
-    hasPartialData,
-    peakExcessGallons,
-    estimatedReadDays,
-    outdoorOpportunityGallons,
-    dataQualityNote
+    baselineGpd, totalCcf, totalGallons, avgGpd, gpdStdDev, peak, seasonalLift,
+    peerRatio, baselineChange, peakDelta, hasPartialData, dataQualityNote
   } = metrics;
-  const {
-    irrigationLikely,
-    warmerSeasonIncrease,
-    baselineRising,
-    baselineDropping,
-    erraticPattern,
-    flatlinePattern
-  } = patterns;
-  const baselineOpportunityGallons = warmerSeasonIncrease ? 0 : gallonsPerDayToYear(Math.max(0, baselineChange) * 0.25);
-  const totalOpportunityGallons = outdoorOpportunityGallons + baselineOpportunityGallons + Math.round(peakExcessGallons * 0.15);
+  const depth = rows.length <= 3 ? null : {
+    seasonal: analyzeSeasonalUse(metrics),
+    baselineDrift: compareCoolerUse(metrics.firstThird, metrics.lastThird),
+    peakAnatomy: analyzePeak(metrics),
+    peerTrend: comparePeerPosition(metrics.firstThird, metrics.lastThird)
+  };
+  const patterns = detectWaterPatterns(metrics, depth, rows);
+  const focus = recommendationPattern(metrics, patterns, depth, rows);
+  const plan = buildRecommendationPlan(focus, { ...patterns, seasonalLift });
+  const insights = [
+    { icon: 'query_stats', title: plan.headline, text: plan.story },
+    ...supportingInsights(metrics, patterns, focus)
+  ];
+  const savingsOpportunities = buildSavingsScenarios(metrics, patterns, depth, focus);
+  const primaryScenario = savingsOpportunities[0];
+  // The scenarios overlap and use different time windows. The primary
+  // estimate is the one connected to the first group of practical checks.
+  const totalOpportunityGallons = primaryScenario?.volumeGallons ?? 0;
   const ccfOpportunity = round(totalOpportunityGallons / GAL_PER_CCF, 1);
-
-  const insights = [];
-  const addInsight = (insight) => insights.push(insight);
-  if (hasPartialData) {
-    addInsight({
-      icon: 'query_stats',
-      priority: 55,
-      title: 'This is a short snapshot.',
-      text: 'These bills give you a first look at your water use. Add more bills to see whether a pattern lasts.'
-    });
-  }
-
-  if (irrigationLikely) {
-    insights.push({
-      icon: 'yard',
-      priority: 100 + Math.min(25, seasonalLift / 8),
-      title: 'Outdoor watering is the first thing to check.',
-      text: `${peakSeasonOutdoor ? `Your highest use was in ${peak.season.toLowerCase()}` : 'Water use in the warm months stands out'}. In the warmer months you used about ${seasonalLift} more gallons per day than in winter and spring. Compare those bills with when you watered outside.`
-    });
-  } else {
-    insights.push({
-      icon: 'home',
-      priority: 45,
-      title: 'Look at changes around the home.',
-      text: 'Compare the bills with changes in routines, guests, laundry, showers, or plumbing, and check how many days each bill covers.'
-    });
-  }
-
-  if (baselineRising) {
-    insights.push({
-      icon: 'plumbing',
-      priority: 95 + Math.min(20, Math.abs(baselineChange) / 8),
-      title: 'Normal daily use is rising.',
-      text: `Recent bills show about ${Math.round(Math.abs(baselineChange))} more gallons per day than earlier bills. A change in routine, a toilet valve, or a sprinkler running longer than usual is worth checking.`
-    });
-  } else if (warmerSeasonIncrease) {
-    insights.push({
-      icon: 'query_stats',
-      priority: 90,
-      title: 'Recent warmer-season use is higher.',
-      text: 'Use in the cooler months stayed about the same. Compare your warmer-month bills with changes at home or outdoors.'
-    });
-  } else if (baselineDropping) {
-    insights.push({
-      icon: 'task_alt',
-      priority: 70 + Math.min(18, Math.abs(baselineChange) / 10),
-      title: 'Usage is lower than earlier periods.',
-      text: 'Think about what changed around then, such as plumbing repairs, sprinkler settings, travel, landscaping, or new habits.'
-    });
-  } else {
-    insights.push({
-      icon: 'query_stats',
-      priority: 42,
-      title: 'Normal daily use looks steady.',
-      text: 'Start with the bills that show the most water use and think about what changed at home or in the yard at the time.'
-    });
-  }
-
-  if (erraticPattern && !hasPartialData) {
-    insights.push({
-      icon: 'tune',
-      priority: 68,
-      title: 'The pattern jumps around.',
-      text: 'Water use varies quite a bit between bills. Look for changes in sprinkler settings, travel, guests, repairs, weather, the number of days in each bill, or plumbing problems that come and go.'
-    });
-  }
-
-  if (flatlinePattern && !hasPartialData) {
-    insights.push({
-      icon: 'speed',
-      priority: 62,
-      title: 'Usage is unusually flat.',
-      text: 'Steady use can be normal. If your routines changed and the bills stayed about the same, check how many days each bill covers and watch how your water meter moves.'
-    });
-  }
-
-  if (peerRatio && peerRatio > 1.15) {
-    insights.push({
-      icon: 'groups',
-      priority: 58 + Math.min(18, (peerRatio - 1) * 40),
-      title: 'Usage runs above the file benchmark.',
-      text: 'The file benchmark gives you context from other households. Household size, people home during the day, outdoor watering, and plumbing can all affect water use.'
-    });
-  }
-  insights.sort((a, b) => b.priority - a.priority);
 
   const confidence = hasPartialData || invalidRows.length + warnings.length >= 3
     ? {
@@ -282,146 +346,52 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
           reason: 'Compare these patterns with what changed at home over the same months.'
         };
 
-  const evidencePoints = [
+  const evidencePoints = focus === 'snapshot' ? [] : [
     {
       label: 'Highest use and usual use',
       value: `${formatMonth(peak.date)} is ${Math.max(0, peakDelta)} gallons per day above your usual daily use.`
     },
     {
       label: 'Warmer months',
-      value: seasonalLift > 0
-        ? `Summer and fall average ${seasonalLift} more gallons per day than winter and spring.`
-        : 'Summer and fall use is about the same as or lower than winter and spring use in this file.'
+      value: depth.seasonal
+        ? seasonalLift > 0
+          ? `Summer and fall average ${seasonalLift} more gallons per day than winter and spring.`
+          : 'Summer and fall use is about the same as or lower than winter and spring use in this file.'
+        : 'More bills covering both parts of the year can show a seasonal comparison.'
     },
     {
       label: 'Earlier and later water use (gallons per day)',
       value: Math.abs(baselineChange) >= 10
         ? `Later bills show a change of ${signedGpd(baselineChange)} versus earlier bills.`
         : 'Earlier and later bills show about the same daily use.'
-    },
-    {
-      label: 'What Mud Buddy could read',
-      value: dataQualityNote
     }
   ];
+  evidencePoints.push({ label: 'What Mud Buddy could read', value: dataQualityNote });
 
-  const dataStory = irrigationLikely
-    ? `Warmer periods averaged ${seasonalLift} gallons per day above winter and spring. Compare that timing with outdoor watering, pool fills, or changes in who was home.`
-    : baselineRising
-      ? 'Daily use is higher on recent bills. Compare those bills with changes at home, then try a toilet dye test or see whether the meter moves with everything turned off.'
-      : 'Think about what changed around the time of the bill with the highest use, then try the simple checks below.';
-
-  const savingsOpportunities = [];
-  if (outdoorOpportunityGallons > 0) {
-    savingsOpportunities.push({
-      title: 'Use less water in warmer months',
-      kind: 'warmer-season',
-      volumeGallons: outdoorOpportunityGallons,
-      periodDays: WATERING_SEASON_DAYS,
-      gallons: formatGallons(outdoorOpportunityGallons),
-      detail: `Using a quarter less of the extra water from warmer months would save about ${formatGallons(outdoorOpportunityGallons)} over a long watering season.`,
-      action: 'Run each part of your sprinkler system for 3 minutes and look for broken sprinklers, mist, wet sidewalks, runoff, and soggy spots.'
-    });
-  }
-  if (baselineOpportunityGallons > 0) {
-    savingsOpportunities.push({
-      title: 'Check for extra daily use',
-      kind: 'daily-increase',
-      volumeGallons: baselineOpportunityGallons,
-      periodDays: DAYS_PER_YEAR,
-      gallons: formatGallons(baselineOpportunityGallons),
-      detail: `Using a quarter less of the recent increase in daily use would save about ${formatGallons(baselineOpportunityGallons)} over a year.`,
-      action: 'Try a toilet dye test, see whether the meter moves with everything off, and check indoor and outdoor faucets and valves.'
-    });
-  }
-  if (peakExcessGallons > 0) {
-    savingsOpportunities.push({
-      title: 'Review your highest-use bill',
-      kind: 'peak-excess',
-      volumeGallons: peakExcessGallons,
-      periodDays: estimatedReadDays,
-      gallons: formatGallons(peakExcessGallons),
-      detail: `Your ${formatMonth(peak.date)} bill shows about ${formatGallons(peakExcessGallons)} more than your usual use for the same number of days.`,
-      action: 'Think about weather, guests, new plants, sprinkler changes, repairs, trips, pool or hot tub fills, or extra laundry at the time.'
-    });
-  }
-  if (!savingsOpportunities.length) {
-    savingsOpportunities.push({
-      title: 'Compare your next bill',
-      gallons: 'steady pattern',
-      detail: 'The bills so far give you a starting point for seeing whether use changes.',
-      action: 'Use this report as a starting point when you get your next bill.'
-    });
-  }
-
-  const uncertaintyNotes = [
-    'Think about the timing of visits, kids home from school, trips, yard work, repairs, weather, or sprinkler changes.',
-    'Try a few checks at home, such as walking around the yard while the sprinklers run, trying a toilet dye test, or watching the water meter.',
-    'Go to EBMUD for help with bills, emergencies, water pressure, outages, rebates, assistance, or water quality.'
-  ];
-
-  const expertNotes = [
-    `Your highest use was ${Math.round(peak.gpd)} gallons per day in ${formatMonth(peak.date)}, about ${Math.max(0, peakDelta)} more than usual.`,
-    `In warmer months, you used about ${seasonalLift} more gallons per day than in winter and spring.`,
-    totalOpportunityGallons > 0
-      ? `The report points to about ${formatGallons(totalOpportunityGallons)} of possible extra use to check (${ccfOpportunity} EBMUD billing units).`
-      : 'Gallons per day is an average across all the days in a bill.'
-  ];
-
-  const recommendedChecks = [];
   const officialCheck = 'Use EBMUD directly for billing, rebates, outages, pressure, water quality, assistance, emergency service, or official account questions.';
-  if (irrigationLikely) {
-    recommendedChecks.push('Run each part of your watering system for 3 minutes and look for wet spots, broken or leaning sprinklers, weak spray, mist, clogged drip lines, and water running onto pavement.');
-    recommendedChecks.push('Check your sprinkler timer for watering days, rain delay, repeat start times, and sprinklers running longer than the plants need.');
-  } else {
-    recommendedChecks.push(`Think about what changed around your ${formatMonth(peak.date)} bill, such as guests, laundry, showers, heat, plants, pool or hot tub fills, trips, repairs, or sprinkler settings.`);
-  }
-  if (baselineRising) {
-    recommendedChecks.push('Try a toilet dye test, then turn off anything using water and watch the water meter. If it moves, look for more clues around toilets, faucets, and sprinklers.');
-  } else if (baselineDropping) {
-    recommendedChecks.push('Write down what changed so you can compare with your next bill, such as plumbing repairs, sprinkler settings, travel, landscaping, or new habits.');
-  } else {
-    recommendedChecks.push('Use the normal daily use estimate as your reference point when the next bill arrives.');
-  }
-  if (erraticPattern) recommendedChecks.push('If use jumps around, check sprinkler settings, stuck valves, rain delays, and anything unusual that happened at home.');
-  if (flatlinePattern) recommendedChecks.push('If the numbers stay the same when your routines change, compare the number of days in each bill and consider checking your water meter.');
-  if (invalidRows.length || warnings.length) recommendedChecks.push('Read the file notes and check how many days each bill covers before comparing bills.');
-  recommendedChecks.push(officialCheck);
+  const uncertaintyNotes = [
+    focus === 'snapshot' ? 'Add more bills to get enough history for pattern clues.'
+      : 'Compare your bills with changes in household routines, weather, fixtures and watering that apply to your home.',
+    officialCheck
+  ];
+  const expertNotes = [
+    `Your highest observed use was ${Math.round(peak.gpd)} gallons per day in ${formatMonth(peak.date)}.`
+  ];
+  if (primaryScenario) expertNotes.push(primaryScenario.detail);
 
+  const shareWindow = primaryScenario?.kind === 'peak-excess' ? 'over a similar bill'
+    : primaryScenario ? `over ${primaryScenario.periodDays} days` : '';
   const shareCard = {
     eyebrow: 'Mud Buddy water use summary',
-    title: irrigationLikely
-      ? 'Outdoor watering is worth checking.'
-      : baselineRising
-        ? 'My daily water use is worth a closer look.'
-        : 'I found a few things to check.',
-    stat: totalOpportunityGallons > 0 ? formatGallons(totalOpportunityGallons) : `${baselineGpd} gallons per day`,
-    statLabel: totalOpportunityGallons > 0 ? 'possible extra use to check' : 'normal daily use estimate',
-    body: totalOpportunityGallons > 0
-      ? 'Pattern clues point to a few practical checks that could save water and money before the next bill.'
-      : 'The report gives me a starting point for comparing my next bill.',
-    shareText: `Mud Buddy helped me decide what to check first. ${irrigationLikely ? 'I’ll look at my outdoor watering.' : baselineRising ? 'I’ll check why I may be using more water each day.' : 'I’ll look at what changed around my highest-use bill.'} ${totalOpportunityGallons > 0 ? `About ${formatGallons(totalOpportunityGallons)} of possible extra use are worth checking.` : `My normal use is about ${baselineGpd} gallons per day.`} Mud Buddy makes the report in the browser. Not affiliated with EBMUD.`
+    title: plan.headline,
+    stat: primaryScenario ? `About ${primaryScenario.gallons}` : `${focus === 'snapshot' ? avgGpd : baselineGpd} gallons per day`,
+    statLabel: primaryScenario ? `what-if estimate for ${primaryScenario.title.toLowerCase()} ${shareWindow}` : focus === 'snapshot' ? 'observed daily average' : 'normal daily use estimate',
+    body: plan.shareFocus,
+    shareText: focus === 'snapshot'
+      ? 'Mud Buddy gave me a short snapshot of my water use. I can look for patterns when I have more bills. My file stayed in my browser. Not affiliated with EBMUD.'
+      : `Mud Buddy helped me decide what to check first. ${plan.shareFocus} ${primaryScenario ? `My what-if estimate for ${primaryScenario.title.toLowerCase()} is about ${primaryScenario.gallons} less ${shareWindow} if that change is possible.` : `My normal use is about ${baselineGpd} gallons per day.`} Mud Buddy makes the report in the browser. Not affiliated with EBMUD.`
   };
-  const actionBrief = irrigationLikely
-    ? {
-        title: 'Start outside.',
-        label: 'What to check first',
-        detail: 'Use was higher in warmer months. Look for signs that your sprinklers or outdoor watering might explain the change.',
-        proof: `${seasonalLift} more gallons per day in warmer months`
-      }
-    : baselineRising
-      ? {
-          title: 'Start with your usual daily use.',
-          label: 'What to check first',
-          detail: 'Look for changes in routines, toilets, faucets, or valves that might explain the increase.',
-          proof: `About ${Math.round(Math.abs(baselineChange))} more gallons per day`
-        }
-      : {
-          title: 'Start with your highest-use bill.',
-          label: 'What to check first',
-          detail: 'Think about what changed around the time of that bill, then try the simple checks below.',
-          proof: `${formatMonth(peak.date)} was the high point`
-        };
+
   return {
     validRows: rows.length,
     invalidRows: invalidRows.length,
@@ -439,18 +409,22 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
       ? 'The file has too little information for a comparison with the household average.'
       : `For bills with a household average, your use averaged ${Math.round(peerRatio * 100)}% of that number.`,
     baselineChange: Math.round(baselineChange),
-    baselineRising,
+    baselineRising: patterns.baselineRising,
+    irrigationLikely: patterns.irrigationLikely,
+    recommendationPattern: focus,
+    depth,
     confidence,
     evidencePoints,
-    dataStory,
+    dataStory: plan.story,
     savingsOpportunities,
     totalOpportunityGallons,
     ccfOpportunity,
     expertNotes,
     uncertaintyNotes,
-    recommendedChecks: [...recommendedChecks.filter((check) => check !== officialCheck).slice(0, 3), officialCheck],
+    recommendations: plan.checks,
+    recommendedChecks: [...(focus === 'snapshot' ? [plan.story] : plan.checks.map((check) => check.steps)), officialCheck],
     shareCard,
-    actionBrief,
+    actionBrief: plan.brief,
     variabilityGpd: Math.round(gpdStdDev),
     seasonAverages: {
       Winter: Math.round(seasonAverage(rows, 'Winter')),
