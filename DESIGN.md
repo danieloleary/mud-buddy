@@ -23,12 +23,12 @@ colors:
   coral: "#C84A3A"
 typography:
   family: "Inter, ui-sans-serif, system-ui, sans-serif"
-  display: "700 48px/1.04 Inter"
-  h1: "700 40px/1.08 Inter"
-  h2: "680 28px/1.12 Inter"
-  h3: "650 19px/1.24 Inter"
-  body: "400 15px/1.55 Inter"
-  label: "650 13px/1.3 Inter"
+  display: "700 48px/1.5 Inter"
+  h1: "700 40px/1.5 Inter"
+  h2: "680 28px/1.5 Inter"
+  h3: "650 24px/1.5 Inter"
+  body: "400 18px/1.5 Inter"
+  label: "650 16px/1.5 Inter"
 rounded:
   sm: 6px
   md: 8px
