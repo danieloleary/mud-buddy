@@ -55,7 +55,8 @@
   --glass-blur: 20px;
   --glass-saturate: 118%;
   --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  --glass-specular: inset 0 1px 0 color-mix(in srgb, var(--porcelain) 90%, transparent), inset 0 0 18px color-mix(in srgb, var(--porcelain) 34%, transparent);
+  --glass-specular-edge: inset 0 1px 0 color-mix(in srgb, var(--porcelain) 90%, transparent);
+  --glass-specular: var(--glass-specular-edge), inset 0 0 18px color-mix(in srgb, var(--porcelain) 34%, transparent);
   --glass-shadow: 0 2px 6px color-mix(in srgb, var(--reservoir) 16%, transparent), 0 14px 34px color-mix(in srgb, var(--reservoir) 18%, transparent);
   --glass-effects: var(--glass-specular), var(--glass-shadow);
   --glass-bar-highlight: color-mix(in srgb, var(--porcelain) 30%, transparent);
@@ -139,7 +140,7 @@ md-filled-button::after {
   position: absolute;
   inset: 1px;
   border-radius: var(--glass-control-radius);
-  box-shadow: var(--glass-specular);
+  box-shadow: var(--glass-specular-edge);
   pointer-events: none;
 }
 md-filled-tonal-button {
@@ -256,6 +257,17 @@ p { color: var(--muted); font-size: 18px; line-height: 1.5; }
   font-weight: 760;
 }
 .upload-card { padding: var(--space-xl); }
+.upload-options > summary { display: none; }
+mud-buddy-app.has-browser-report .upload-options > summary {
+  display: list-item;
+  min-height: 52px;
+  padding-block: var(--space-sm);
+  align-content: center;
+  color: var(--reservoir);
+  font-weight: 750;
+  cursor: pointer;
+}
+mud-buddy-app.has-browser-report .upload-options[open] > summary { margin-bottom: var(--space-sm); }
 .file-guide {
   color: var(--reservoir);
   font-size: 18px;
@@ -317,7 +329,8 @@ p { color: var(--muted); font-size: 18px; line-height: 1.5; }
 .browser-result-section:empty { padding: 0; }
 mud-buddy-app.has-browser-report .landing { grid-template-columns: 1fr; max-width: 680px; padding-block: 20px; }
 mud-buddy-app.has-browser-report .landing-copy,
-mud-buddy-app.has-browser-report .mascot-card { display: none; }
+mud-buddy-app.has-browser-report .mascot-card,
+mud-buddy-app.has-browser-report .resource-strip { display: none; }
 
 .browser-report {
   max-width: 960px;
@@ -330,7 +343,7 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 }
 .browser-report:focus-visible { outline: none; }
 .browser-report:focus-visible .browser-report-head { outline: 3px solid var(--porcelain); outline-offset: 3px; }
-.browser-report-head { padding: var(--space-lg) var(--space-xl); }
+.browser-report-head { padding: var(--space-lg) var(--space-xl); margin-bottom: -12px; }
 .browser-report h2 { font-size: clamp(26px, 3.2vw, 34px); line-height: 1.5; margin-bottom: var(--space-sm); }
 .browser-report h3 { font-size: 24px; line-height: 1.5; margin: 0 0 var(--space-sm); }
 .browser-report h4 { font-size: 18px; line-height: 1.5; }
@@ -456,7 +469,7 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .season-name { font-weight: 700; }
 .season-reading strong { color: var(--reservoir); font-size: 22px; }
 .season-scale, .peer-scale, .chart-scale { color: var(--ink); font-size: 16px; }
-.season-track { height: 30px; position: relative; background: color-mix(in srgb, var(--mist) 76%, var(--porcelain)); border-left: 2px solid var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; overflow: hidden; }
+.season-track { height: 30px; position: relative; background: color-mix(in srgb, var(--reservoir) 11%, var(--porcelain)); border-left: 2px solid var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; overflow: hidden; }
 .season-fill { position: absolute; inset-block: 0; left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .season-winter .season-fill { --bar-tint: 18%; }
 .season-spring .season-fill { --bar-tint: 34%; }
@@ -480,7 +493,7 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .peer-name, .peer-value { color: var(--reservoir); }
 .peer-value { font-size: 22px; }
 .peer-scale { grid-column: 1 / -1; }
-.peer-track { height: 16px; position: relative; background: color-mix(in srgb, var(--mist) 76%, var(--porcelain)); border-left: 2px solid var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.peer-track { height: 16px; position: relative; background: color-mix(in srgb, var(--reservoir) 11%, var(--porcelain)); border-left: 2px solid var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .peer-fill { position: absolute; left: var(--peer-low); width: calc(var(--peer-high) - var(--peer-low)); inset-block: 0; --bar-tint: 34%; border-radius: var(--radius-sm); }
 .peer-marker { position: absolute; left: var(--peer-position); transform: translateX(-50%); inset-block: -2px; width: 3px; background: var(--reservoir); }
 .peer-you .peer-marker { width: 5px; }
@@ -552,6 +565,7 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .browser-chart-card, .browser-warning-card, .method-details, .glossary-card, .browser-official-card,
   .browser-disclaimer, .share-card-preview, .share-card-actions { padding: var(--space-lg); }
   .glossary-card dl { grid-template-columns: 1fr; }
+  .browser-report-head { padding: var(--space-md); }
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

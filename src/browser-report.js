@@ -1,4 +1,4 @@
-import { reportOfficialLinks } from './official-resources.js';
+import { landingResources, reportOfficialLinks } from './official-resources.js';
 import {
   BATHTUB_GALLONS, FLUSH_GALLONS, HOSE_GALLONS_PER_MINUTE, number, humanScale,
   dailyPictograms, peerBand, winterSummerDifference, periodPatternAnnotations, savingsEquivalent
@@ -99,7 +99,7 @@ function renderAnswers(analysis) {
   return el('div', { class: 'report-answers', 'aria-label': 'Four answers about your water use' }, [
     el('section', { class: 'answer-card', 'data-testid': 'answer-normal' }, [
       el('p', { class: 'answer-question', text: 'Am I normal?' }),
-      el('h3', { text: 'Your estimated normal day guides your next bill.' }),
+      el('h3', { text: 'Use your estimated normal day to compare bills.' }),
       answerNumber(number(baselineGpd), 'kpi-baseline'),
       renderPictogram(baselineGpd, normalIcons),
       el('p', { text: analysis.peerComparison })
@@ -420,7 +420,7 @@ function renderSavingsLab(analysis) {
     const equivalent = savingsEquivalent(item);
     list.append(el('article', { class: 'savings-opportunity' }, [
       el('h4', { text: item.title }),
-      el('p', { text: item.detail }),
+      el('p', { text: item.detail.replace(analysis.peakPeriod.label, plainPeriod(analysis.peakPeriod.label)) }),
       equivalent ? el('p', { class: 'human-scale savings-equivalent', text: `That is ${equivalent} over that time.` }) : null
     ]));
   }
@@ -544,10 +544,11 @@ function renderGlossary() {
 
 function renderOfficialNextSteps() {
   const links = el('div', { class: 'browser-official-links' });
-  for (const item of reportOfficialLinks) {
+  const resources = new Map([...reportOfficialLinks, ...landingResources].map((item) => [item.href, item]));
+  for (const item of resources.values()) {
     links.append(el('a', { href: item.href, target: '_blank', rel: 'noreferrer', text: item.title }));
   }
-  return el('article', { class: 'browser-official-card' }, [
+  return el('article', { class: 'browser-official-card', id: 'report-resources' }, [
     el('h3', { text: 'When to use EBMUD directly' }),
     el('p', { text: 'Go to EBMUD for help with your bill or account, rebates, outages, water pressure, water quality, bill assistance, or emergencies.' }),
     links
