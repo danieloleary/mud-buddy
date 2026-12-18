@@ -209,6 +209,7 @@ Current release and QA docs:
 - [docs/release-checklist.md](docs/release-checklist.md)
 - [docs/beta-test-plan.md](docs/beta-test-plan.md)
 - [docs/mobile-qa-checklist.md](docs/mobile-qa-checklist.md)
+- [Report display specification](docs/display-spec.md)
 - [docs/acceptance-criteria.md](docs/acceptance-criteria.md)
 - [docs/backlog.md](docs/backlog.md)
 - [docs/partner-note.md](docs/partner-note.md)

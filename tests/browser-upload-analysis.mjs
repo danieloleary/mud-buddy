@@ -42,12 +42,16 @@ try {
     'This weekend',
     'What Mud Buddy sees',
     'What might explain the change?',
-    'Where you might save water',
+    'gallons of possible extra use are worth checking',
     'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
     'Compare these clues with changes at home',
     'Use EBMUD directly',
-    'Water use over time',
-    'Average use by season',
+    'Am I normal?',
+    'When do I peak?',
+    'What changed?',
+    'What do I check first?',
+    'Gallons per day. Each bar is one bill.',
+    'Average gallons per day (GPD) by season.',
     'Pattern clues only'
   ]) {
     if (!lowerBody.includes(required.toLowerCase())) throw new Error(`Missing browser upload text: ${required}`);

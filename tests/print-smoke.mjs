@@ -41,10 +41,19 @@ try {
   await page.emulateMedia({ media: 'print' });
   const topbarDisplay = await page.locator('.topbar').evaluate((node) => getComputedStyle(node).display);
   if (topbarDisplay !== 'none') throw new Error(`print media should hide .topbar, got display: ${topbarDisplay}`);
-  for (const text of ['This weekend', 'Recommended next checks', 'Normal daily use estimate', 'Where you might save water', 'What Mud Buddy sees']) {
+  for (const text of ['This weekend', 'Recommended next checks', 'Normal daily use estimate', 'gallons of possible extra use are worth checking', 'What Mud Buddy sees']) {
     const node = page.locator('[data-testid="browser-report"]').getByText(text, { exact: false }).first();
     if (!(await node.isVisible())) throw new Error(`print media hides report content: ${text}`);
   }
+  for (const selector of ['.answer-card', '.browser-chart-card', '.savings-lab-card', '.worksheet-card']) {
+    const breakInside = await page.locator(selector).first().evaluate((node) => getComputedStyle(node).breakInside);
+    if (breakInside !== 'avoid') throw new Error(`Print could split ${selector} across pages`);
+  }
+  for (const selector of ['.period-callout', '.normal-use-line span', '.season-reading']) {
+    if (!(await page.locator(selector).first().isVisible())) throw new Error(`Print hides the direct label ${selector}`);
+  }
+  const methodContent = await page.locator('.method-details').evaluate((node) => getComputedStyle(node, '::details-content').contentVisibility);
+  if (methodContent !== 'visible') throw new Error('Print hides the collapsed method explanation');
   const reportBox = await page.locator('[data-testid="browser-report"]').boundingBox();
   if (!reportBox || reportBox.width < 600) throw new Error('print report width looks clipped on desktop');
 

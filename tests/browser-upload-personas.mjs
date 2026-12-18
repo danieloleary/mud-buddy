@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
-import { parseCsv } from '../src/ebmud-csv.js';
+import { parseCsv, parseEbmudCsv } from '../src/ebmud-csv.js';
 import { captureConsoleErrors, startPreview, withBrowserPage } from './support/browser-harness.mjs';
 
 const roundTwoNames = [
@@ -164,10 +164,93 @@ async function checkRoundTwoReport(report, name, rows, peak, headline, reportTex
   }
 }
 
+async function checkDisplay(page, report, rows) {
+  const desktop = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  try {
+    const display = await report.evaluate((root) => {
+      const text = [...root.querySelectorAll('*')].filter((node) => node.getClientRects().length
+        && [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent.trim()));
+      const font = (node) => parseFloat(getComputedStyle(node).fontSize);
+      const controls = [...root.querySelectorAll('md-filled-tonal-button, md-outlined-button, .browser-official-links a, .method-details summary')];
+      const answers = root.querySelector('.report-answers');
+      const charts = root.querySelector('.browser-chart-grid');
+      const chartLabels = text.filter((node) => node.closest('.period-bars, .season-bars'));
+      const plot = root.querySelector('.period-plot');
+      const bars = [...root.querySelectorAll('.period-bar')].map((node) => {
+        const { height, bottom } = node.getBoundingClientRect();
+        return { height, bottom };
+      });
+      return {
+        smallText: text.filter((node) => font(node) < (chartLabels.includes(node) ? 16 : 18)).map((node) => node.textContent),
+        tightText: text.filter((node) => parseFloat(getComputedStyle(node).lineHeight) < font(node) * 1.5 - 0.1).map((node) => node.textContent),
+        smallControls: controls.filter((node) => node.getBoundingClientRect().height < 52).map((node) => node.textContent),
+        smallNumbers: [...root.querySelectorAll('.answer-number')].filter((node) => font(node) < 44).map((node) => node.textContent),
+        headerCompact: getComputedStyle(document.querySelector('.topbar')).position === 'static',
+        overflow: document.documentElement.scrollWidth > window.innerWidth || root.scrollWidth > root.clientWidth + 1,
+        questions: [...root.querySelectorAll('.answer-question')].map((node) => node.textContent),
+        scales: [...root.querySelectorAll('.answer-card:not(.action-brief-card) .human-scale')].map((node) => node.textContent),
+        chartOrder: answers?.previousElementSibling?.classList.contains('browser-report-head') && answers.nextElementSibling === charts,
+        legends: root.querySelectorAll('.browser-chart-grid md-assist-chip, .chart-legend').length,
+        bars,
+        zero: plot ? plot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(plot).borderBottomWidth) : null,
+        normal: root.querySelector('.normal-use-line')?.textContent,
+        labels: [...root.querySelectorAll('.period-callout strong')].map((node) => node.textContent),
+        leaders: [...root.querySelectorAll('.period-leader')].map((node) => node.getBoundingClientRect().height),
+        yearTicks: [...root.querySelectorAll('.period-years span:not(.period-zero)')].map((node) => node.textContent),
+        history: root.querySelector('.chart-history')?.textContent,
+        seasons: root.querySelectorAll('.season-row').length
+      };
+    });
+    assert.deepEqual(display.smallText, [], 'Report body and rendered chart type floors');
+    assert.deepEqual(display.tightText, [], 'Report line height needs to be at least 1.5');
+    assert.deepEqual(display.smallControls, [], 'Report controls need 52px touch targets');
+    assert.deepEqual(display.smallNumbers, [], 'Opening numbers need at least 44px');
+    assert.ok(display.headerCompact && !display.overflow, 'Report must fit the phone with a non-sticky header');
+    if (rows.length <= 3) {
+      assert.deepEqual(display.questions, [], 'A short snapshot cannot answer unsupported questions');
+      assert.equal(display.bars.length + display.seasons, 0, 'A short snapshot must only show observed numbers');
+      return;
+    }
+    assert.deepEqual(display.questions, ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?']);
+    assert.equal(display.scales.length, 3);
+    assert.ok(display.scales.every((text) => /bathtubs?|toilet flush/i.test(text)), 'Daily figures need human-scale comparisons');
+    assert.ok(display.chartOrder, 'Charts must directly follow the four answers');
+    assert.equal(display.legends, 0, 'Use direct chart labels');
+    assert.equal(display.normal, 'Normal use');
+    const visibleRows = rows.slice(-18);
+    const values = visibleRows.map((row) => Math.round(row.gpd));
+    const peak = Math.max(...values);
+    const latest = values.at(-1);
+    assert.equal(display.bars.length, visibleRows.length, 'Only the last 18 bills can be plotted');
+    assert.ok(display.labels.length <= 2 && display.labels.some((label) => /peak/i.test(label) && label.endsWith(` ${peak.toLocaleString('en-US')}`)));
+    assert.ok(display.labels.some((label) => /most recent/i.test(label) && label.endsWith(` ${latest.toLocaleString('en-US')}`)));
+    assert.ok(display.leaders.length === display.labels.length && display.leaders.every((height) => height > 0), 'The peak and latest labels need visible connections to their bars');
+    const tallest = Math.max(...display.bars.map((bar) => bar.height));
+    display.bars.forEach((bar, index) => {
+      const proportionalHeight = peak ? tallest * values[index] / peak : 0;
+      assert.ok(Math.abs(bar.bottom - display.zero) <= 1, 'Every period bar starts at zero');
+      assert.ok(Math.abs(bar.height - proportionalHeight) <= 1, 'Bar heights must represent the actual daily use');
+    });
+    assert.ok(display.yearTicks.length >= 1 && display.yearTicks.every((year) => /^\d{4}$/.test(year)));
+    assert.equal(display.seasons, 4, 'Label season bars directly');
+    if (rows.length > 18) {
+      const earlier = rows.slice(0, -18);
+      const earlierAverage = Math.round(earlier.reduce((sum, row) => sum + Math.round(row.gpd), 0) / earlier.length);
+      assert.match(display.history, /Showing your last 18 bills/);
+      assert.ok(display.history.includes(`${earlierAverage.toLocaleString('en-US')} gallons per day`), 'Summarize earlier bills accurately');
+      assert.match(display.history, /bathtub|toilet flush/i);
+    }
+  } finally {
+    await page.setViewportSize(desktop);
+  }
+}
+
 async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = false }) {
   const filename = `${name}.csv`;
   const fixture = new URL(`./fixtures/personas/${filename}`, import.meta.url);
-  const [columns, ...rows] = parseCsv(await readFile(fixture, 'utf8'));
+  const csv = await readFile(fixture, 'utf8');
+  const [columns, ...rows] = parseCsv(csv);
   assert.equal(rows.length, periods);
   const billingRows = roundTwo ? checkRoundTwoFixture(columns, rows) : null;
   const gpdColumn = columns.indexOf('Customer GPD');
@@ -206,6 +289,7 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
   const peakGpd = Number(peak.match(/([\d,]+) GPD/)?.[1].replaceAll(',', ''));
   assert.equal(peakGpd, Math.max(...sourceGpd), peak);
   const headline = await report.getByTestId('browser-summary').getByRole('heading').innerText();
+  await checkDisplay(page, report, parseEbmudCsv(csv).rows);
   if (roundTwo) return checkRoundTwoReport(report, name, billingRows, peak, headline, reportText);
   console.log(`${name}: ${periods - skipped}/${periods} periods, peak ${peak}, ${headline}`);
 

@@ -60,7 +60,10 @@ try {
   const reportText = await page.locator('[data-testid="browser-report"]').innerText();
   const reportTextLower = reportText.toLowerCase();
   for (const required of [
-    'Start here',
+    'Am I normal?',
+    'When do I peak?',
+    'What changed?',
+    'What do I check first?',
     'Normal daily use estimate',
     'Outdoor watering clue',
     'For bills with a household average',
@@ -73,7 +76,7 @@ try {
     'These estimates suggest what to check.',
     'What Mud Buddy sees',
     'What might explain the change?',
-    'Where you might save water',
+    'gallons of possible extra use are worth checking',
     'Try these simple checks before the next bill.',
     'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
     'How Mud Buddy found these clues',
