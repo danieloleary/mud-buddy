@@ -307,7 +307,7 @@ async function checkInfographics(report, analysis) {
   const winterSummer = analysis.seasonAverages.Summer - analysis.seasonAverages.Winter;
   if (analysis.rows.some((row) => row.season === 'Winter') && analysis.rows.some((row) => row.season === 'Summer') && winterSummer !== 0) {
     const pair = report.locator('.season-pair-summary');
-    await expect(pair).toContainText(`${Math.abs(winterSummer).toLocaleString('en-US')} gallons per day`);
+    await expect(pair).toContainText(`${Math.abs(winterSummer).toLocaleString('en-US')} ${Math.abs(winterSummer) === 1 ? 'gallon' : 'gallons'} per day`);
     await expect(pair).toContainText(humanScale(winterSummer, true));
   }
   for (const item of analysis.savingsOpportunities) {
@@ -409,6 +409,7 @@ async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = 
     case 'cat-lady-1br': {
       const firstCheck = await report.locator('.action-brief-card h3').innerText();
       assert.doesNotMatch(`${headline} ${firstCheck}`, /(?:outdoor watering|irrigation).*(?:first|likely)|start outside/i);
+      assert.match(reportText, /Steady use can be normal\./i);
       break;
     }
     case 'small-cabin': {

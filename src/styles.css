@@ -573,6 +573,7 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .browser-chart-card, .browser-warning-card, .method-details, .glossary-card, .browser-official-card,
   .browser-disclaimer, .share-card-preview, .share-card-actions { padding: var(--space-lg); }
   .glossary-card dl { grid-template-columns: 1fr; }
+  .glossary-card dt:not(:first-child) { margin-top: var(--space-sm); }
   .browser-report-head { padding: var(--space-md); }
 }
 

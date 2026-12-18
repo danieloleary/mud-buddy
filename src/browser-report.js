@@ -129,7 +129,7 @@ function renderAnswers(analysis) {
       el('h3', { text: changeHeading }),
       el('p', { text: 'Compare the daily average of your earlier bills with your later bills.' }),
       answerNumber(signedChange, 'kpi-change'),
-      el('p', { class: 'human-scale', text: `That is ${humanScale(baselineChange, true)}.` })
+      el('p', { class: 'human-scale', text: baselineChange === 0 ? 'No extra bathtubs a day.' : `That is ${humanScale(baselineChange, true)}.` })
     ]),
     renderActionBrief(analysis)
   ]);
@@ -243,7 +243,7 @@ function renderSeasonChart(analysis) {
   const difference = winterSummerDifference(analysis);
   const pairSummary = difference === null ? null
     : difference === 0 ? 'Summer and winter have the same average daily use.'
-      : `Summer averaged ${number(Math.abs(difference))} gallons per day ${difference > 0 ? 'more' : 'less'} than winter (${humanScale(difference, true)}).`;
+      : `Summer averaged ${number(Math.abs(difference))} ${Math.abs(difference) === 1 ? 'gallon' : 'gallons'} per day ${difference > 0 ? 'more' : 'less'} than winter (${humanScale(difference, true)}).`;
   return el('section', { class: 'browser-chart-card season-chart', 'data-testid': 'season-chart' }, [
     el('h3', { text: headline }),
     el('p', { text: 'Compare the seasons with changes at home and outdoors.' }),
@@ -251,9 +251,9 @@ function renderSeasonChart(analysis) {
     bars,
     pairSummary ? el('p', { class: 'season-pair-summary human-scale', text: pairSummary }) : null,
     canCompare ? el('p', { class: 'season-lift' }, [
-      lift > 0 ? 'Across summer and fall, use averaged ' : 'Across summer and fall, the increase was ',
+      lift > 0 ? 'Across summer and fall, use averaged ' : 'Summer and fall showed no increase over winter and spring (',
       el('strong', { 'data-testid': 'kpi-seasonal-lift', text: `${number(lift)} GPD` }),
-      lift > 0 ? ` more than winter and spring (${humanScale(lift, true)}).` : ' compared with winter and spring (no extra bathtubs a day).'
+      lift > 0 ? ` more than winter and spring (${humanScale(lift, true)}).` : ', no extra bathtubs a day).'
     ]) : null
   ]);
 }
@@ -293,7 +293,7 @@ function renderPeerBand(analysis) {
   return el('section', { class: 'browser-chart-card peer-chart', 'data-testid': 'peer-chart' }, [
     el('h3', { text: headline }),
     el('p', { text: 'The file’s household benchmarks give you context. Household size, people at home, outdoor watering, and plumbing can affect use.' }),
-    el('p', { class: 'chart-unit', text: `Average gallons per day across ${bills} bills with both benchmarks, rounded. The blue band spans the two references.` }),
+    el('p', { class: 'chart-unit', text: `Average gallons per day across ${bills} bills with both benchmarks, rounded. The shaded range spans the two references.` }),
     band
   ]);
 }
@@ -386,6 +386,7 @@ function renderFixtureWorksheet(analysis) {
 }
 
 function renderNextChecks(analysis) {
+  const mainInsight = displayInsights(analysis)[0];
   const checks = nextChecksFor(analysis).filter((check) => !check.startsWith('Use EBMUD directly'))
     .map((check) => ({ check, ...(checkDetails.find((item) => check.startsWith(item.prefix)) || {
       order: 1, done: 'you have made a note of what you found.'
@@ -399,18 +400,20 @@ function renderNextChecks(analysis) {
     list.append(el('li', {}, [el('label', { class: 'check-step' }, [
       el('input', { type: 'checkbox' }),
       el('span', {}, [
-        el('strong', { text: check }),
+        el('strong', { text: check.replace(analysis.peakPeriod.label, plainPeriod(analysis.peakPeriod.label)) }),
         el('span', { class: 'check-done', text: `Done when ${done}` })
       ])
     ])]));
   }
-  const story = analysis.dataStory?.startsWith('Warmer periods averaged')
-    ? analysis.dataStory.replace(/^Warmer periods averaged[^.]+\. /, '')
-    : analysis.baselineRising
-      ? 'Compare the later bills with changes in your routines before checking fixtures.'
-      : 'Check what changed around your highest bill and use the steps below to plan your next check.';
+  const story = mainInsight.icon === 'speed'
+    ? 'Steady use can be normal. Compare your bill lengths and routines before checking the meter.'
+    : analysis.dataStory?.startsWith('Warmer periods averaged')
+      ? analysis.dataStory.replace(/^Warmer periods averaged[^.]+\. /, '')
+      : analysis.baselineRising
+        ? 'Compare the later bills with changes in your routines before checking fixtures.'
+        : 'Check what changed around your highest bill and use the steps below to plan your next check.';
   return el('section', { class: 'next-checks-card', 'data-testid': 'browser-summary' }, [
-    el('h3', { text: displayInsights(analysis)[0].title }),
+    el('h3', { text: mainInsight.title }),
     el('p', { class: 'data-story', text: story }),
     el('p', { class: 'check-intro', text: 'Work through the checks that fit your home before your next bill.' }),
     list,
