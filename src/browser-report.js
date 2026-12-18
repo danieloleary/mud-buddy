@@ -99,7 +99,7 @@ function renderAnswers(analysis) {
   return el('div', { class: 'report-answers', 'aria-label': 'Four answers about your water use' }, [
     el('section', { class: 'answer-card', 'data-testid': 'answer-normal' }, [
       el('p', { class: 'answer-question', text: 'Am I normal?' }),
-      el('h3', { text: 'Your estimated normal day gives you a reference for future bills.' }),
+      el('h3', { text: 'Your estimated normal day guides your next bill.' }),
       answerNumber(number(baselineGpd), 'kpi-baseline'),
       renderPictogram(baselineGpd, normalIcons),
       el('p', { text: analysis.peerComparison })
@@ -326,42 +326,90 @@ function nextChecksFor(analysis) {
   return checks.slice(0, 4);
 }
 
-function renderExpertNotes(analysis) {
-  if (!Array.isArray(analysis.expertNotes) || !analysis.expertNotes.length) return null;
-  const list = el('ul', { class: 'expert-note-list' });
-  const peakDelta = Math.max(0, analysis.peakPeriod.gpd - analysis.baselineGpd);
-  for (const note of analysis.expertNotes.slice(0, 3)) {
-    const text = withDailyScale(note).replace(/more than usual\.$/, `more than usual (${humanScale(peakDelta, true)}).`);
-    list.append(el('li', { text }));
-  }
-  return list;
-}
-
 function renderActionBrief(analysis) {
   const brief = analysis.actionBrief;
+  // The exact daily figures have a home in the opening change answer and
+  // season chart. Give the action its own human-scale reason here.
+  const proof = brief?.title === 'Start outside.'
+    ? `The warmer-month gap is ${humanScale(analysis.seasonalLift, true)}.`
+    : brief?.title === 'Start with your usual daily use.'
+      ? `Later bills show ${humanScale(analysis.baselineChange, true)}.`
+      : brief ? 'Use the highest bill above to recall what was different.' : null;
   return el('section', { class: 'answer-card action-brief-card', 'data-testid': 'answer-first-check' }, [
     el('p', { class: 'answer-question', text: 'What do I check first?' }),
     el('h3', { text: brief?.title || nextChecksFor(analysis)[0] }),
     brief ? el('p', { text: brief.detail }) : null,
-    brief ? el('p', { class: 'human-scale', text: withDailyScale(brief.proof, true) }) : null
+    proof ? el('p', { class: 'human-scale', text: proof }) : null
+  ]);
+}
+
+const checkDetails = [
+  { prefix: 'Think about', order: 0, done: 'you have a note about what changed around that bill.' },
+  { prefix: 'Compare the highest-use', order: 0, done: 'you have a note about what changed around that bill.' },
+  { prefix: 'Check your sprinkler timer', order: 0, done: 'you have written down the days, start times, and minutes.' },
+  { prefix: 'Write down what changed', order: 0, done: 'you have a note you can compare with your next bill.' },
+  { prefix: 'Read the file notes', order: 0, done: 'you have checked the bill lengths and any skipped rows.' },
+  { prefix: 'Run each part', order: 1, done: 'you have watched each zone run and noted any spots to check.' },
+  { prefix: 'Try each part', order: 1, done: 'you have watched each zone run and noted any spots to check.' },
+  { prefix: 'Try a toilet dye test', order: 1, done: 'you have noted whether dye entered the bowl or the meter moved with everything off.' },
+  { prefix: 'If use jumps around', order: 1, done: 'you have noted any differences in your watering settings or routines.' },
+  { prefix: 'If the numbers stay the same', order: 1, done: 'you have checked the bill lengths and noted whether the meter changes when water is used.' },
+  { prefix: 'Use the normal daily use estimate', order: 2, done: 'you have saved this report to compare with the next one.' }
+];
+
+function renderFixtureWorksheet(analysis) {
+  const intro = analysis.baselineRising && analysis.baselineChange >= 30
+    ? 'Your usual daily use has gone up, so start with the toilet dye test. Routines and watering changes are also worth checking.'
+    : 'These details can help you follow up on a pattern clue.';
+  const items = [
+    'Put food coloring in the toilet tank and wait 15 minutes without flushing. If color appears in the bowl, check the rubber flap at the bottom of the tank.',
+    'Turn off anything using water inside and outside and watch the meter for about 10 minutes. If it moves with everything off, look for more clues.',
+    'Jiggle the toilet handle, check the valve and the chain on the rubber flap, and listen for hissing or refilling between flushes.',
+    'Check faucets and showers for steady drips, including under sinks.'
+  ];
+  return el('details', { class: 'report-details fixture-worksheet', 'data-testid': 'fixture-worksheet' }, [
+    el('summary', { text: 'How to check toilets, faucets, and the meter' }),
+    el('p', { class: 'worksheet-intro', text: intro }),
+    el('ol', { class: 'fixture-steps' }, items.map((item) => el('li', { text: item }))),
+    el('p', { text: 'These checks can show possible leak clues. For a diagnosis or inspection, ask a plumber.' })
   ]);
 }
 
 function renderNextChecks(analysis) {
-  const list = el('ol', { class: 'next-check-list' });
-  for (const check of nextChecksFor(analysis)) list.append(el('li', { text: check }));
-  return el('section', { class: 'next-checks-card' }, [
-    el('h3', { text: 'Recommended next checks' }),
-    el('p', { text: 'Try these simple checks before the next bill.' }),
-    list
-  ]);
-}
-
-function renderDataStory(analysis) {
-  if (!analysis.dataStory) return null;
-  return el('section', { class: 'data-story-card' }, [
-    el('h3', { text: 'What might explain the change?' }),
-    el('p', { text: withDailyScale(analysis.dataStory, true) })
+  const checks = nextChecksFor(analysis).filter((check) => !check.startsWith('Use EBMUD directly'))
+    .map((check) => ({ check, ...(checkDetails.find((item) => check.startsWith(item.prefix)) || {
+      order: 1, done: 'you have made a note of what you found.'
+    }) }))
+    .sort((a, b) => a.order - b.order);
+  if (!checks.some(({ order }) => order === 2)) {
+    checks.push({ check: 'Keep a copy of this report and compare it with your next bill.', done: 'you have noted your findings and saved the report.' });
+  }
+  const list = el('ul', { class: 'next-check-list', 'aria-label': 'Checks to try before your next bill' });
+  for (const { check, done } of checks) {
+    list.append(el('li', {}, [el('label', { class: 'check-step' }, [
+      el('input', { type: 'checkbox' }),
+      el('span', {}, [
+        el('strong', { text: check }),
+        el('span', { class: 'check-done', text: `Done when ${done}` })
+      ])
+    ])]));
+  }
+  const story = analysis.dataStory?.startsWith('Warmer periods averaged')
+    ? analysis.dataStory.replace(/^Warmer periods averaged[^.]+\. /, '')
+    : analysis.baselineRising
+      ? 'Compare the later bills with changes in your routines before checking fixtures.'
+      : 'Check what changed around your highest bill and use the steps below to plan your next check.';
+  return el('section', { class: 'next-checks-card', 'data-testid': 'browser-summary' }, [
+    el('h3', { text: analysis.insights[0].title }),
+    el('p', { class: 'data-story', text: story }),
+    el('p', { class: 'check-intro', text: 'Work through the checks that fit your home before your next bill.' }),
+    list,
+    renderFixtureWorksheet(analysis),
+    el('p', { class: 'official-check', text: 'Use EBMUD directly for help with a high bill or an official answer.' }),
+    el('div', { class: 'browser-official-links' }, [el('a', {
+      href: reportOfficialLinks.find((item) => item.title === 'Leaks and high bills').href,
+      target: '_blank', rel: 'noreferrer', text: 'EBMUD leaks and high bills guidance'
+    })])
   ]);
 }
 
@@ -377,7 +425,7 @@ function renderSavingsLab(analysis) {
     ]));
   }
   const subhead = analysis.totalOpportunityGallons > 0
-    ? `About ${analysis.shareCard.stat} of possible extra use are worth checking.`
+    ? `About ${analysis.shareCard?.stat || `${number(analysis.totalOpportunityGallons)} gallons`} of possible extra use are worth checking.`
     : 'Your next bill can help you see what changed.';
   return el('section', { class: 'savings-lab-card' }, [
     el('h3', { text: 'Small changes can add up between bills.' }),
@@ -419,89 +467,10 @@ function renderShareCard(analysis) {
       el('small', { text: 'This summary leaves out your address, account number, file name, individual readings, and sign-in details.' })
     ]),
     el('div', { class: 'share-card-actions' }, [
-      el('div', {}, [
-        el('h3', { text: 'Share safely' }),
-        el('p', { text: 'Send the short summary if you want to tell someone what you found.' })
-      ]),
-      el('div', { class: 'report-actions' }, [
-        el('md-filled-tonal-button', { 'data-share-report': 'true', text: 'Share summary' }),
-        el('md-outlined-button', { 'data-copy-summary': 'true', text: 'Copy summary' })
-      ])
+      el('h3', { text: 'Keep a copy or share safely' }),
+      el('p', { text: 'Save the full report for yourself or send just the short summary to someone else.' }),
+      renderReportActions(true)
     ])
-  ]);
-}
-
-function renderWeekendChecklist() {
-  const items = [
-    'Try each part of your sprinkler system and look for spray on pavement, runoff, broken sprinklers, or soggy spots.',
-    'Do a toilet dye test on the toilets that get used most.',
-    'Turn off anything using water inside or outside, then watch the water meter for movement.',
-    'Keep a copy of this report and compare it with your next EBMUD bill.'
-  ];
-  const list = el('ul', { class: 'weekend-list' });
-  for (const item of items) list.append(el('li', { text: item }));
-  return el('section', { class: 'weekend-checklist-card' }, [
-    el('h3', { text: 'This weekend' }),
-    el('p', { text: 'If you only have 20 minutes, start here.' }),
-    list
-  ]);
-}
-
-function renderFixtureWorksheet(analysis) {
-  const intro = analysis.baselineRising && analysis.baselineChange >= 30
-    ? 'Your usual daily use has gone up, so start with the toilet dye test. Routines and watering changes are also worth checking.'
-    : 'Start at the top when you have 20 minutes. These checks can help you follow up on a pattern clue.';
-  const items = [
-    'Put food coloring in the toilet tank and wait 15 minutes without flushing. If color appears in the bowl, check the rubber flap at the bottom of the tank.',
-    'Turn off anything using water inside and outside and watch the meter for about 10 minutes. If it moves with everything off, look for more clues.',
-    'Jiggle the toilet handle, check the valve and the chain on the rubber flap, and listen for hissing or refilling between flushes.',
-    'Check faucets and showers for steady drips, including under sinks. Small drips add up between bills.'
-  ];
-  const list = el('ul', { class: 'worksheet-list' });
-  for (const item of items) list.append(el('li', { text: item }));
-  return el('section', { class: 'worksheet-card', 'data-testid': 'fixture-worksheet' }, [
-    el('h3', { text: 'Check toilets, faucets, and the meter' }),
-    el('p', { text: intro }),
-    list,
-    el('p', { class: 'tiny-disclaimer', text: 'These checks can show possible leak clues. For a diagnosis or inspection, ask a plumber. This worksheet stays in this browser.' })
-  ]);
-}
-
-function renderHelpedSaveWorksheet(analysis) {
-  const potential = analysis.totalOpportunityGallons > 0
-    ? `About ${(Math.round(analysis.totalOpportunityGallons / 1000) * 1000).toLocaleString()} gallons of possible extra use are worth checking.`
-    : 'Small, steady changes may help you save water.';
-  const items = [
-    'Write down the one check you finished first and what you found.',
-    'Make another report after the next bill and compare your usual daily water use.',
-    'If you tell neighbors what you found, share just the summary and keep the water use file private.'
-  ];
-  const list = el('ul', { class: 'worksheet-list' });
-  for (const item of items) list.append(el('li', { text: item }));
-  return el('section', { class: 'worksheet-card', 'data-testid': 'helped-save-worksheet' }, [
-    el('h3', { text: 'See what your changes may save' }),
-    el('p', { text: `${potential} Write down what you change and see how your next bill compares.` }),
-    list,
-    el('p', { class: 'tiny-disclaimer', text: 'These estimates suggest what to check. Your bill depends on water use at home, what EBMUD charges, and any drought rules. This worksheet stays in this browser.' })
-  ]);
-}
-
-function renderEvidencePanel(analysis) {
-  if (!Array.isArray(analysis.evidencePoints) || !analysis.evidencePoints.length) return null;
-  const list = el('div', { class: 'evidence-grid' });
-  for (const item of analysis.evidencePoints.slice(0, 4)) {
-    list.append(el('article', {}, [
-      el('span', { text: item.label }),
-      el('strong', { text: withDailyScale(item.value, true) })
-    ]));
-  }
-  return el('section', { class: 'evidence-card' }, [
-    el('div', { class: 'section-title-row' }, [
-      el('h3', { text: 'What Mud Buddy sees' }),
-      el('p', { text: analysis.confidence?.reason || 'Pattern clues only.' })
-    ]),
-    el('p', { class: 'evidence-prompt', text: 'Compare these clues with changes at home, recent weather, and what you find when you check.' }),
-    list
   ]);
 }
 
@@ -510,58 +479,65 @@ function renderInsightList(analysis) {
   if (!supportingInsights.length) return null;
   const list = el('div', { class: 'insight-list' });
   for (const insight of supportingInsights) {
+    // Quantities already appear in the four answers and charts.
+    const detail = insight.icon === 'yard' ? 'Compare the warmer bills with when you watered outside.'
+      : insight.icon === 'plumbing' ? insight.text.replace(/^Recent bills show[^.]+\. /, '')
+        : insight.text;
     list.append(el('article', {}, [
       iconGlyph(insight.icon),
       el('div', {}, [
         el('strong', { text: insight.title }),
-        el('p', { text: withDailyScale(insight.text) })
+        el('p', { text: withDailyScale(detail) })
       ])
     ]));
   }
-  return el('section', { class: 'insight-panel' }, [
-    el('h3', { text: 'Other clues' }),
+  return el('details', { class: 'insight-panel report-details' }, [
+    el('summary', { text: 'Other patterns to compare with life at home' }),
     list
   ]);
 }
 
 function renderCsvNotes(analysis) {
-  const notes = el('div', { class: 'usage-notes-body' });
-  notes.append(el('p', { text: `${analysis.validRows} billing period${analysis.validRows === 1 ? '' : 's'} analyzed. ${analysis.invalidRows} row${analysis.invalidRows === 1 ? '' : 's'} skipped.` }));
+  const notes = el('div', { class: 'usage-notes-body' }, [
+    el('p', { text: `${analysis.validRows} billing period${analysis.validRows === 1 ? '' : 's'} analyzed. ${analysis.invalidRows} row${analysis.invalidRows === 1 ? '' : 's'} skipped.` }),
+    el('p', {}, [
+      'Across these bills, you used ',
+      el('strong', { 'data-testid': 'stat-total-ccf', text: `${number(analysis.totalCcf)} billing units (CCF)` }),
+      ', or about ',
+      el('strong', { 'data-testid': 'stat-total-gallons', text: `${number(analysis.totalGallons)} gallons` }),
+      ' in total.'
+    ])
+  ]);
   if (analysis.warnings.length) {
-    const warningList = el('ul', { class: 'browser-warnings' });
-    for (const warning of analysis.warnings.slice(0, 4)) warningList.append(el('li', { text: warning }));
-    notes.append(warningList);
+    notes.append(el('ul', { class: 'browser-warnings' }, analysis.warnings.slice(0, 4)
+      .map((warning) => el('li', { text: warning }))));
   }
   return el('section', { class: 'browser-warning-card', 'data-testid': 'data-quality' }, [
-    el('h3', { text: 'Usage file notes' }),
+    el('h3', { text: analysis.invalidRows || analysis.warnings.length ? 'Some entries need a closer look.' : 'Your file gives you a billing history.' }),
+    el('p', { text: 'Check how much of your history these clues cover.' }),
     notes
   ]);
 }
 
 function renderMethodDetails(analysis) {
-  const certaintyList = el('ul', { class: 'certainty-list' });
-  const notes = Array.isArray(analysis.uncertaintyNotes) ? analysis.uncertaintyNotes : [];
-  for (const note of notes.slice(0, 3)) certaintyList.append(el('li', { text: note }));
-  return el('details', { class: 'method-details' }, [
+  return el('details', { class: 'method-details report-details' }, [
     el('summary', { text: 'How Mud Buddy found these clues' }),
     el('p', { text: confidenceFor(analysis) }),
-    el('p', { text: `Mud Buddy estimates your usual daily use from winter and spring bills, compares that with use in warmer months, and looks for changes over time. It shows when your use was highest and how many lines it skipped (${analysis.invalidRows}).` }),
-    el('h4', { text: 'What would make this more certain' }),
-    certaintyList,
-    el('p', { text: 'Gallons per day (GPD) is an average over all the days in a bill. One bill can only show you what happened across those days.' }),
-    el('p', { text: 'Use these pattern clues to decide what to check. For official answers about water use, bills, or savings, go to EBMUD.' })
+    el('p', { text: 'Mud Buddy estimates your usual daily use from winter and spring bills when available, using recent bills when there are enough. It compares warmer and cooler months, then compares the earliest third of the bills with the latest third.' }),
+    el('p', { text: 'Gallons per day (GPD) is an average over all the days in a bill. Averages and changes show patterns worth checking. Household routines, weather, fixtures and watering can help explain them.' }),
+    el('p', { text: 'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.' })
   ]);
 }
 
 function renderGlossary() {
-  return el('section', { class: 'glossary-card' }, [
-    el('h3', { text: 'What these words mean' }),
+  return el('details', { class: 'glossary-card report-details' }, [
+    el('summary', { text: 'What these words and comparisons mean' }),
     el('dl', {}, [
       el('dt', { text: 'Gallons per day (GPD)' }), el('dd', { text: 'The average water used each day during a bill.' }),
-      el('dt', { text: 'Bathtubs and toilet flushes' }), el('dd', { text: 'For volume comparisons, Mud Buddy uses about 40 gallons per bathtub and 1.6 gallons per toilet flush.' }),
+      el('dt', { text: 'Bathtubs, toilet flushes and hose time' }), el('dd', { text: `For volume comparisons, Mud Buddy uses about ${BATHTUB_GALLONS} gallons per bathtub, ${FLUSH_GALLONS} gallons per toilet flush, and ${HOSE_GALLONS_PER_MINUTE} gallons a minute for a garden hose.` }),
       el('dt', { text: 'Billing units (CCF)' }), el('dd', { text: 'Each EBMUD billing unit equals 748 gallons.' }),
       el('dt', { text: 'Normal daily use' }), el('dd', { text: 'An estimate of how much water you use each day when you water less outside.' }),
-      el('dt', { text: 'Household average' }), el('dd', { text: 'The benchmark, or average for other households, shown in the file EBMUD gives you. Every household is different.' })
+      el('dt', { text: 'Household references' }), el('dd', { text: 'The household average and top 20% figures shown in the file EBMUD gives you. Every household is different.' })
     ])
   ]);
 }
@@ -586,49 +562,25 @@ function renderReportHeader(sourceLabel) {
   ]);
 }
 
-function renderReportActions() {
+function renderReportActions(includeCopy = false) {
   return el('div', { class: 'report-action-panel' }, [
     el('div', { class: 'report-actions' }, [
-      el('md-filled-tonal-button', { id: 'analyzeAnother', 'data-testid': 'analyze-another', text: 'Choose another file' }),
-      el('md-filled-tonal-button', { 'data-share-report': 'true', text: 'Share summary' }),
-      el('md-outlined-button', { id: 'printReport', text: 'Print or save a copy' })
+      el('md-filled-button', { 'data-share-report': 'true', text: 'Share summary' }),
+      includeCopy ? el('md-outlined-button', { 'data-copy-summary': 'true', text: 'Copy summary' }) : null,
+      el('md-outlined-button', { id: 'printReport', text: 'Print or save a copy' }),
+      el('md-outlined-button', { id: 'analyzeAnother', 'data-testid': 'analyze-another', text: 'Choose another file' })
     ])
   ]);
 }
 
-function renderStartHere(analysis) {
-  const snapshot = isShortSnapshot(analysis);
-  const topInsight = snapshot ? {
-    title: 'This is a short snapshot.',
-    text: 'You can see how much water you used in these periods. Add more billing history to look for trends and seasonal patterns.'
-  } : analysis.insights[0];
-  return el('article', { class: 'browser-summary-card', 'data-testid': 'browser-summary' }, [
-    el('h3', { text: topInsight.title }),
-    el('p', { text: withDailyScale(topInsight.text) }),
-    el('p', { class: 'report-caution', text: 'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.' }),
-    snapshot ? null : renderExpertNotes(analysis)
-  ]);
-}
-
-function renderKeyNumbers(analysis) {
-  const dailyUse = isShortSnapshot(analysis) ? [
-    stat('Average of the periods shown', `${analysis.avgGpd} GPD`, 'kpi-observed-average', humanScale(analysis.avgGpd))
-  ] : [
-    stat('Normal daily use estimate', `${analysis.baselineGpd} GPD`, 'kpi-baseline', humanScale(analysis.baselineGpd)),
-    stat('Outdoor watering clue', `${analysis.seasonalLift} GPD`, 'kpi-seasonal-lift', humanScale(analysis.seasonalLift, true))
-  ];
-  return el('section', { class: 'key-numbers-card' }, [
-    el('div', { class: 'section-title-row' }, [
-      el('h3', { text: 'Key numbers' }),
-      el('p', { text: 'Daily water use is shown in gallons per day (GPD). For comparison, a bathtub holds about 40 gallons and a flush uses about 1.6 gallons.' })
-    ]),
-    el('div', { class: 'primary-kpis', 'data-testid': 'primary-kpis' }, [
-      ...dailyUse,
-      stat('Highest-use period', `${analysis.peakPeriod.gpd} GPD`, 'kpi-peak', humanScale(analysis.peakPeriod.gpd), analysis.peakPeriod.label)
-    ]),
-    el('div', { class: 'data-quality-card' }, [
-      stat('Water used, in EBMUD billing units', `${analysis.totalCcf.toLocaleString()} CCF`, 'stat-total-ccf'),
-      stat('About how many gallons you used', (Math.round(analysis.totalGallons / 1000) * 1000).toLocaleString(), 'stat-total-gallons')
+function renderSnapshot(analysis) {
+  return el('section', { class: 'browser-summary-card', 'data-testid': 'browser-summary' }, [
+    el('h3', { text: 'This is a short snapshot.' }),
+    el('p', { text: 'You can see how much water you used in these periods. Add more billing history to look for trends and seasonal patterns.' }),
+    el('p', { text: 'Gallons per day (GPD) is the average use across the days in a bill.' }),
+    el('div', { class: 'primary-kpis' }, [
+      stat('Average of the periods shown', `${number(analysis.avgGpd)} GPD`, 'kpi-observed-average', humanScale(analysis.avgGpd)),
+      stat('Highest observed bill', `${number(analysis.peakPeriod.gpd)} GPD`, 'kpi-peak', humanScale(analysis.peakPeriod.gpd), plainPeriod(analysis.peakPeriod.label))
     ])
   ]);
 }
@@ -639,23 +591,15 @@ function renderCharts(analysis) {
 
 function reportSections(analysis) {
   if (isShortSnapshot(analysis)) {
-    return [renderStartHere(analysis), renderKeyNumbers(analysis), renderReportActions(), renderCsvNotes(analysis), renderOfficialNextSteps()];
+    return [renderSnapshot(analysis), renderCsvNotes(analysis), renderReportActions(), renderOfficialNextSteps()];
   }
   return [
     renderAnswers(analysis),
     renderCharts(analysis),
-    renderReportActions(),
-    renderStartHere(analysis),
-    renderDataStory(analysis),
+    renderNextChecks(analysis),
     renderSavingsLab(analysis),
     renderInsightList(analysis),
-    renderEvidencePanel(analysis),
-    renderNextChecks(analysis),
-    renderWeekendChecklist(),
-    renderFixtureWorksheet(analysis),
-    renderHelpedSaveWorksheet(analysis),
     renderShareCard(analysis),
-    renderKeyNumbers(analysis),
     renderCsvNotes(analysis),
     renderMethodDetails(analysis),
     renderGlossary(),

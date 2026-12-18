@@ -193,8 +193,7 @@ p { color: var(--muted); font-size: 18px; line-height: 1.5; }
 .lede { max-width: 540px; margin-bottom: 0; font-size: clamp(18px, 1.45vw, 20px); }
 
 :where(.topbar, .material-card, .landing-copy, .file-guide, .browser-report-head,
-  .upload-card, .browser-report-head, .compact-head, .answer-card, .browser-summary-card, .data-story-card, .savings-lab-card, .insight-panel,
-  .evidence-card, .next-checks-card, .weekend-checklist-card, .worksheet-card, .key-numbers-card,
+  .upload-card, .browser-report-head, .compact-head, .answer-card, .browser-summary-card, .savings-lab-card, .insight-panel, .next-checks-card,
   .browser-chart-card, .browser-warning-card, .method-details, .glossary-card, .browser-official-card,
   .browser-disclaimer, .share-card-preview, .share-card-actions, .compact-head, footer,
   md-filled-tonal-button, md-outlined-button, .dropzone, .browser-official-links a) {
@@ -340,8 +339,7 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .browser-report small { font-size: 18px; line-height: 1.5; }
 .browser-report .overline { font-size: 18px; margin-bottom: var(--space-xs); }
 
-.answer-card, .browser-summary-card, .data-story-card, .savings-lab-card, .insight-panel,
-.evidence-card, .next-checks-card, .weekend-checklist-card, .worksheet-card, .key-numbers-card,
+.answer-card, .browser-summary-card, .savings-lab-card, .insight-panel, .next-checks-card,
 .browser-chart-card, .browser-warning-card, .method-details, .glossary-card, .browser-official-card,
 .browser-disclaimer, .share-card-actions {
   min-width: 0;
@@ -369,28 +367,32 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .pictogram-key { font-size: 18px; }
 .browser-report .human-scale { color: var(--ink); font-weight: 650; }
 .report-action-panel { padding-block: var(--space-xs); }
-.report-caution { color: var(--reservoir); font-weight: 700; }
-.expert-note-list { display: grid; gap: var(--space-sm); margin: var(--space-md) 0 0; padding: 0; list-style: none; }
-.expert-note-list li { padding-left: var(--space-md); border-left: 3px solid var(--utility-blue); color: var(--ink); }
-.evidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
-.evidence-prompt { font-weight: 650; }
-.evidence-grid article { padding-top: var(--space-md); border-top: 1px solid var(--line); }
-.evidence-grid span { display: block; margin-bottom: var(--space-xs); color: var(--reservoir); font-weight: 700; }
-.evidence-grid strong { color: var(--ink); font-weight: 400; }
-.insight-list { display: grid; gap: var(--space-md); }
+.next-checks-card { border-top: 3px solid var(--sand); }
+.check-intro { font-weight: 650; color: var(--ink); }
+.next-check-list { display: grid; gap: var(--space-md); margin: var(--space-md) 0 var(--space-xl); padding: 0; list-style: none; }
+.check-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+  min-height: 52px;
+  border-top: 1px solid color-mix(in srgb, var(--reservoir) 20%, var(--line));
+  padding-block: var(--space-md) var(--space-xs);
+  cursor: pointer;
+}
+.check-step input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--reservoir); }
+.check-step input:focus-visible { outline: 3px solid var(--reservoir); outline-offset: 3px; }
+.check-step strong, .check-done { display: block; }
+.check-done { margin-top: var(--space-xs); color: var(--muted); }
+.fixture-worksheet { border-block: 1px solid color-mix(in srgb, var(--reservoir) 22%, var(--line)); margin-block: var(--space-lg); }
+.fixture-steps { display: grid; gap: var(--space-md); margin-block: var(--space-md); padding-inline-start: var(--space-xl); }
+.official-check { margin-top: var(--space-lg); }
+.insight-list { display: grid; gap: var(--space-lg); padding-top: var(--space-md); }
 .insight-list article { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
 .insight-list .icon-glyph { color: var(--utility-blue); font-size: 22px; }
 .insight-list strong { display: block; color: var(--ink); font-weight: 700; }
 .insight-list p { margin: var(--space-xs) 0 0; }
-.next-check-list { display: grid; gap: var(--space-md); margin: var(--space-md) 0 0; padding-left: var(--space-xl); color: var(--ink); }
-.next-check-list li::marker { color: var(--reservoir); font-weight: 700; }
-.weekend-checklist-card { border-top: 4px solid var(--sand); }
-.weekend-list, .worksheet-list { display: grid; gap: var(--space-md); margin: var(--space-md) 0 0; padding: 0; list-style: none; }
-.weekend-list li, .worksheet-list li { position: relative; padding-left: 30px; color: var(--ink); }
-.weekend-list li::before, .worksheet-list li::before { content: ''; position: absolute; left: 0; top: .25em; width: 18px; height: 18px; border: 2px solid var(--reservoir); border-radius: var(--radius-sm); background: var(--porcelain); }
-.section-title-row { margin-bottom: var(--space-lg); }
-.primary-kpis, .data-quality-card { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
-.data-quality-card { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-lg); }
+.primary-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
 .browser-stat { min-width: 0; padding-block: var(--space-md); border-top: 1px solid var(--line); }
 .stat-label, .stat-period { display: block; font-size: 18px; font-weight: 650; color: var(--ink); }
 .browser-stat strong { display: block; color: var(--reservoir); font-size: 48px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
@@ -496,14 +498,13 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .share-card-eyebrow { font-weight: 700; }
 .share-card-stat { display: grid; gap: var(--space-xs); }
 .share-card-stat strong { font-size: 48px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
-.share-card-actions { display: grid; align-content: center; gap: var(--space-lg); }
+.share-card-actions { display: grid; align-content: start; gap: var(--space-sm); }
 
-.usage-notes-body p { margin: 0; }
-.browser-warnings, .certainty-list { margin: var(--space-sm) 0 0; padding-left: var(--space-xl); color: var(--ink); }
-.method-details summary { min-height: 52px; display: list-item; align-content: center; cursor: pointer; color: var(--reservoir); font-weight: 700; }
-.method-details p { margin-top: var(--space-md); }
-.method-details h4 { margin: var(--space-md) 0 var(--space-xs); }
-.glossary-card dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-sm) var(--space-md); margin: 0; }
+.usage-notes-body p { margin: 0 0 var(--space-sm); }
+.browser-warnings { margin: var(--space-sm) 0 0; padding-left: var(--space-xl); color: var(--ink); }
+.report-details summary { min-height: 52px; padding-block: var(--space-sm); display: list-item; align-content: center; cursor: pointer; color: var(--reservoir); font-weight: 700; font-size: 18px; line-height: 1.5; }
+.report-details p { margin-top: var(--space-md); }
+.glossary-card dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-sm) var(--space-md); margin: var(--space-md) 0 0; }
 .glossary-card dt { color: var(--reservoir); font-weight: 700; }
 .glossary-card dd { margin: 0; }
 .browser-official-links { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
@@ -545,10 +546,9 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .landing h1 { font-size: clamp(34px, 9vw, 42px); }
   .mascot-card { grid-template-columns: 56px 1fr; }
   .mascot-card img { width: 56px; height: 56px; }
-  .report-actions md-filled-tonal-button, .report-actions md-outlined-button { width: 100%; }
-  .report-answers, .primary-kpis, .data-quality-card, .evidence-grid, .resource-grid { grid-template-columns: 1fr; }
-  .answer-card, .browser-summary-card, .data-story-card, .savings-lab-card, .insight-panel,
-  .evidence-card, .next-checks-card, .weekend-checklist-card, .worksheet-card, .key-numbers-card,
+  .report-actions md-filled-button, .report-actions md-filled-tonal-button, .report-actions md-outlined-button { width: 100%; }
+  .report-answers, .primary-kpis, .resource-grid { grid-template-columns: 1fr; }
+  .answer-card, .browser-summary-card, .savings-lab-card, .insight-panel, .next-checks-card,
   .browser-chart-card, .browser-warning-card, .method-details, .glossary-card, .browser-official-card,
   .browser-disclaimer, .share-card-preview, .share-card-actions { padding: var(--space-lg); }
   .glossary-card dl { grid-template-columns: 1fr; }
@@ -577,6 +577,8 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
 
 @media print {
   :root {
+    --ink: #000;
+    --muted: #444;
     --glass-backdrop: var(--porcelain);
     --glass-surface: var(--porcelain);
     --glass-border: var(--muted);
@@ -594,10 +596,9 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .browser-report:focus-visible .browser-report-head { outline: none; }
   .browser-report :is(h2, h3, h4, p, li, dt, dd, a, span, strong, small, em, summary) { color: var(--ink) !important; }
   .browser-report > *, .report-answers > *, .browser-chart-grid > * { margin-bottom: var(--space-lg); }
-  .browser-report-head, .answer-card, .browser-summary-card, .data-story-card, .savings-lab-card, .savings-opportunity,
-  .insight-panel, .next-checks-card, .weekend-checklist-card, .key-numbers-card, .browser-chart-card,
-  .evidence-card, .browser-official-card, .glossary-card, .method-details, .share-card, .browser-warning-card,
-  .worksheet-card, .browser-disclaimer { break-inside: avoid; background: var(--porcelain); border-color: var(--muted); }
+  .browser-report-head, .answer-card, .browser-summary-card, .savings-lab-card, .savings-opportunity,
+  .insight-panel, .next-checks-card, .browser-chart-card, .browser-official-card, .glossary-card,
+  .method-details, .share-card, .browser-warning-card, .browser-disclaimer, .check-step, .fixture-steps li { break-inside: avoid; background: var(--porcelain); border-color: var(--muted); }
   .browser-report h2, .browser-report h3 { break-after: avoid; }
   .share-card-preview { background: var(--porcelain); border: 1px solid var(--ink); }
   .period-bar { background: var(--ink); opacity: .55; box-shadow: none; }
@@ -612,11 +613,14 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .peer-fill { background: var(--ink); opacity: .24; box-shadow: none; }
   .peer-marker, .peer-you .peer-marker::before { background: var(--ink); }
   .pictogram-icons { filter: grayscale(1); }
-  .weekend-list li::before, .period-bars, .season-fill, .peer-band, .pictogram-icons { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .method-details:not([open]) > :not(summary) { display: block !important; }
-  .method-details::details-content { content-visibility: visible !important; }
-  .method-details summary { list-style: none; }
-  .method-details summary::-webkit-details-marker { display: none; }
+  .period-bars, .season-fill, .peer-band, .pictogram-icons { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .report-details:not([open]) > :not(summary) { display: block !important; }
+  .report-details::details-content { content-visibility: visible !important; height: auto !important; overflow: visible !important; }
+  .report-details summary { list-style: none; }
+  .report-details summary::-webkit-details-marker { display: none; }
+  .check-step input { accent-color: black; }
+  .season-track, .peer-track { background: var(--line); }
+  .answer-card, .next-checks-card { border-top-color: var(--ink); }
   @page { margin: 12mm; }
 }
 
