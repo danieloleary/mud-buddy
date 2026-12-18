@@ -134,7 +134,7 @@ try {
   if (!(await page.locator('.browser-report').isVisible())) throw new Error('Sample browser report did not render');
   const reportText = await page.locator('[data-testid="browser-report"]').innerText();
   const reportTextLower = reportText.toLowerCase();
-  for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Recommended next checks', 'This weekend', 'Key numbers', 'Gallons per day. Each bar is one bill.', 'Usage file notes', 'When to use EBMUD directly', 'Print or save a copy']) {
+  for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Work through the checks that fit your home', 'Done when', 'billing periods analyzed', 'Gallons per day. Each bar is one bill.', 'When to use EBMUD directly', 'Print or save a copy']) {
     if (!reportTextLower.includes(required.toLowerCase())) throw new Error(`Sample browser report missing section: ${required}`);
   }
   if (!reportTextLower.includes('for bills with a household average')) throw new Error('Sample browser report missing household average context');
@@ -148,6 +148,11 @@ try {
   const mobileAnalyzeAgain = page.locator('[data-testid="analyze-another"]');
   await mobileAnalyzeAgain.scrollIntoViewIfNeeded();
   if (!(await mobileAnalyzeAgain.isVisible())) throw new Error('Mobile analyze-another CTA not visible');
+  if (await page.locator('.upload-options').evaluate((node) => node.open)) throw new Error('Upload options should collapse after a report');
+  const [anotherPicker] = await Promise.all([page.waitForEvent('filechooser'), mobileAnalyzeAgain.click()]);
+  if (await anotherPicker.element().getAttribute('id') !== 'csvInput') throw new Error('Choose another file did not reopen the same local picker');
+  await page.locator('.upload-options > summary').click();
+  if (!(await page.locator('#chooseCsv').isVisible())) throw new Error('Upload options cannot be reopened');
   await browser.close();
   if (errors.length) throw new Error('Console errors: ' + errors.join('\n'));
   console.log('landing-smoke: OK simplified Material app surface passed desktop/mobile/sample checks');

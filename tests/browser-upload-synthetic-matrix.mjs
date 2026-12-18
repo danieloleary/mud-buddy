@@ -53,20 +53,30 @@ try {
     const expected = analyzeWaterUse(parsed.rows, parsed.invalidRows, parsed.warnings);
     await page.locator('#csvInput').setInputFiles(csvPath);
     await page.waitForFunction(
-      ({ baseline }) => document.querySelector('[data-testid="kpi-baseline"]')?.textContent?.includes(`${baseline} GPD`),
+      ({ baseline }) => Number(document.querySelector('[data-testid="kpi-baseline"]')?.textContent.replaceAll(',', '')) === baseline,
       { baseline: expected.baselineGpd },
       { timeout: 8000 }
     );
-    const reportText = await page.locator('[data-testid="browser-report"]').innerText();
+    const report = page.getByTestId('browser-report');
+    const baselineText = await report.getByTestId('kpi-baseline').innerText();
+    const liftText = await report.getByTestId('kpi-seasonal-lift').innerText();
+    if (Number(baselineText.replaceAll(',', '')) !== expected.baselineGpd
+      || Number(liftText.replaceAll(',', '').replace(' GPD', '')) !== expected.seasonalLift) {
+      throw new Error(`${item.flavor} display does not preserve the baseline and seasonal lift`);
+    }
+    const peakText = await report.getByTestId('kpi-peak').innerText();
+    if (Number(peakText.replaceAll(',', '')) !== expected.peakPeriod.gpd) throw new Error(`${item.flavor} peak value changed`);
+    for (const summary of await report.locator('.report-details > summary').all()) await summary.click();
+    const reportText = await report.innerText();
     const outer = await page.locator('html').evaluate((node) => node.outerHTML);
     const bodyText = await page.locator('body').innerText();
     const combined = `${outer}\n${bodyText}`;
     for (const required of [
-      `${expected.baselineGpd} GPD`,
-      `${expected.seasonalLift} GPD`,
-      String(expected.validRows),
-      String(expected.invalidRows),
-      expected.peakPeriod.label,
+      `${expected.validRows} billing periods analyzed`,
+      `${expected.invalidRows} row${expected.invalidRows === 1 ? '' : 's'} skipped`,
+      new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(
+        parsed.rows.reduce((best, row) => row.gpd > best.gpd ? row : best).date
+      ),
       expected.insights[0].title
     ]) {
       if (!reportText.includes(required)) throw new Error(`${item.flavor} browser report missing expected value: ${required}`);
@@ -75,10 +85,10 @@ try {
       if (!reportText.includes(required)) throw new Error(`${item.flavor} browser report missing golden expectation: ${required}`);
     }
     for (const required of [
-      'Recommended next checks',
-      'This weekend',
+      'Work through the checks that fit your home',
+      'Done when',
       'Use EBMUD directly',
-      'What Mud Buddy sees',
+      'Other patterns to compare with life at home',
       'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
       'Pattern clues only',
       'Not affiliated with EBMUD'

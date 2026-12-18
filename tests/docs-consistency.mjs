@@ -41,7 +41,7 @@ for (const rel of files) {
 const displayDoc = await fs.readFile(path.join(root, 'docs/display-spec.md'), 'utf8');
 const [displaySchema, ...displayExamples] = [...displayDoc.matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => JSON.parse(match[1]));
 const exampleTypes = displayExamples.map((example) => example.chart);
-for (const chart of ['normal-use-card', 'period-bars', 'season-bars', 'peer-band']) {
+for (const chart of ['normal-use-card', 'daily-pictograms', 'period-bars', 'season-bars', 'peer-band']) {
   if (!exampleTypes.includes(chart)) throw new Error(`Display spec missing the ${chart} example`);
 }
 for (const example of displayExamples) {

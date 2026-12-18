@@ -1,7 +1,7 @@
 import { landingResources, reportOfficialLinks } from './official-resources.js';
 import {
   BATHTUB_GALLONS, FLUSH_GALLONS, HOSE_GALLONS_PER_MINUTE, number, humanScale,
-  dailyPictograms, peerBand, winterSummerDifference, periodPatternAnnotations, savingsEquivalent
+  dailyPictograms, volumeUnit, peerBand, winterSummerDifference, periodPatternAnnotations, savingsEquivalent
 } from './report-comparisons.js';
 
 function el(tag, attrs = {}, children = []) {
@@ -85,7 +85,7 @@ function renderPictogram(gpd, { unit, count, group, fills }) {
   return el('div', { class: 'daily-pictogram', dataset: { unit, count, group } }, [
     el('p', { class: 'human-scale', text: `That is ${humanScale(gpd)}.` }),
     icons,
-    group > 1 ? el('p', { class: 'pictogram-key', text: `Each picture represents ${number(group)} ${unit}s.` }) : null
+    group > 1 ? el('p', { class: 'pictogram-key', text: `Each picture represents ${number(group)} ${volumeUnit(unit, group)}.` }) : null
   ]);
 }
 
@@ -405,7 +405,7 @@ function renderNextChecks(analysis) {
     el('p', { class: 'check-intro', text: 'Work through the checks that fit your home before your next bill.' }),
     list,
     renderFixtureWorksheet(analysis),
-    el('p', { class: 'official-check', text: 'Use EBMUD directly for help with a high bill or an official answer.' }),
+    el('p', { class: 'official-check', text: 'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.' }),
     el('div', { class: 'browser-official-links' }, [el('a', {
       href: reportOfficialLinks.find((item) => item.title === 'Leaks and high bills').href,
       target: '_blank', rel: 'noreferrer', text: 'EBMUD leaks and high bills guidance'
@@ -525,7 +525,7 @@ function renderMethodDetails(analysis) {
     el('p', { text: confidenceFor(analysis) }),
     el('p', { text: 'Mud Buddy estimates your usual daily use from winter and spring bills when available, using recent bills when there are enough. It compares warmer and cooler months, then compares the earliest third of the bills with the latest third.' }),
     el('p', { text: 'Gallons per day (GPD) is an average over all the days in a bill. Averages and changes show patterns worth checking. Household routines, weather, fixtures and watering can help explain them.' }),
-    el('p', { text: 'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.' })
+    el('p', { text: 'Use the same daily volume comparison when you review your next file.' })
   ]);
 }
 

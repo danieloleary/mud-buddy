@@ -18,6 +18,11 @@ function approximate(count, rounded) {
   return count > 0 && rounded === 0 ? 'less than 0.1' : `about ${number(rounded)}`;
 }
 
+export function volumeUnit(unit, count) {
+  if (count === 1) return unit;
+  return unit === 'toilet flush' ? 'toilet flushes' : `${unit}s`;
+}
+
 function dailyVolume(gpd) {
   const gallons = Math.abs(gpd);
   const unit = gallons > 0 && gallons < BATHTUB_GALLONS ? 'toilet flush' : 'bathtub';
@@ -29,7 +34,7 @@ export function humanScale(gpd, difference = false) {
   const { unit, count, rounded } = dailyVolume(gpd);
   if (difference && gpd === 0) return 'no extra bathtubs a day';
   const direction = difference ? (gpd < 0 ? ' fewer' : ' extra') : '';
-  return `${approximate(count, rounded)}${direction} ${unit}${rounded === 1 ? '' : 's'} a day`;
+  return `${approximate(count, rounded)}${direction} ${volumeUnit(unit, rounded)} a day`;
 }
 
 function groupedUnit(count) {

@@ -75,7 +75,7 @@ try {
     return transfer;
   }, validText);
   await page.dispatchEvent('#dropzone', 'drop', { dataTransfer });
-  await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Normal daily use estimate'), null, { timeout: 6000 });
+  await page.waitForFunction(() => document.querySelector('[data-testid="answer-normal"] [data-testid="kpi-baseline"]'), null, { timeout: 6000 });
   reportText = await page.locator('[data-testid="browser-report"]').innerText();
   if (!reportText.toLowerCase().includes('made from your water use file')) throw new Error('Drag/drop valid usage file did not recover to uploaded report');
   await browser.close();

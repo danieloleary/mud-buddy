@@ -593,6 +593,13 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   :root {
     --ink: #000;
     --muted: #444;
+    --line: #ddd;
+    --reservoir: #000;
+    --utility-blue: #000;
+    --sand: #000;
+    --success: #000;
+    --danger: #000;
+    --glass-solid-surface: var(--porcelain);
     --glass-backdrop: var(--porcelain);
     --glass-surface: var(--porcelain);
     --glass-border: var(--muted);

@@ -57,34 +57,40 @@ try {
 
   await page.getByRole('button', { name: 'Try sample report' }).first().click();
   await page.getByRole('heading', { name: 'Your water use report is ready.' }).waitFor({ timeout: 6000 });
-  const reportText = await page.locator('[data-testid="browser-report"]').innerText();
+  const report = page.getByTestId('browser-report');
+  for (const summary of await report.locator('.report-details > summary').all()) await summary.click();
+  const reportText = await report.innerText();
   const reportTextLower = reportText.toLowerCase();
   for (const required of [
     'Am I normal?',
     'When do I peak?',
     'What changed?',
     'What do I check first?',
-    'Normal daily use estimate',
-    'Outdoor watering clue',
+    'Use your estimated normal day to compare bills.',
+    'Average gallons per day (GPD) by season.',
     'For bills with a household average',
     'When to use EBMUD directly',
     'Billing questions',
-    'Recommended next checks',
-    'This weekend',
-    'Check toilets, faucets, and the meter',
-    'See what your changes may save',
+    'Work through the checks that fit your home before your next bill.',
+    'Done when',
+    'How to check toilets, faucets, and the meter',
+    'Small changes can add up between bills.',
     'These estimates suggest what to check.',
-    'What Mud Buddy sees',
-    'What might explain the change?',
+    'Other patterns to compare with life at home',
+    'Check how much of your history these clues cover.',
     'gallons of possible extra use are worth checking',
-    'Try these simple checks before the next bill.',
     'Use these pattern clues to decide what to check next. Go to EBMUD for official answers.',
     'How Mud Buddy found these clues',
-    'Compare these clues with changes at home',
     'Print or save a copy'
   ]) {
     if (!reportTextLower.includes(required.toLowerCase())) throw new Error(`Browser report still needs homeowner wording: ${required}`);
   }
+  const firstCheck = report.locator('.check-step').first();
+  await firstCheck.click();
+  if (!(await firstCheck.locator('input').isChecked())) throw new Error('Checklist step cannot be marked complete');
+  await firstCheck.click();
+  if (await firstCheck.locator('input').isChecked()) throw new Error('Checklist step cannot be unmarked');
+  if (reportText.includes('—')) throw new Error('Report copy contains an em dash');
   for (const iconToken of ['query_stats', 'task_alt']) {
     if (reportText.includes(iconToken)) throw new Error(`Browser report body text leaked decorative icon token: ${iconToken}`);
   }
