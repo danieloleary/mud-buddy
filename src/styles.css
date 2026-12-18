@@ -355,6 +355,18 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .answer-question { color: var(--reservoir); font-weight: 700; }
 .answer-number { display: block; color: var(--reservoir); font-variant-numeric: tabular-nums; font-size: 48px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
 .answer-unit { display: block; font-size: 18px; font-weight: 650; letter-spacing: 0; }
+.answer-figure { margin-bottom: var(--space-md); }
+.daily-pictogram { margin-block: var(--space-md); }
+.browser-report .daily-pictogram p { margin-bottom: var(--space-xs); }
+.pictogram-icons { display: flex; gap: 4px; margin-block: var(--space-sm); }
+.pictogram-icon { position: relative; flex: 0 1 34px; min-width: 0; }
+.pictogram-icon svg { display: block; width: 100%; stroke: var(--reservoir); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pictogram-ghost .pictogram-shape { fill: transparent; stroke: color-mix(in srgb, var(--reservoir) 65%, var(--porcelain)); }
+.pictogram-ghost .pictogram-detail { fill: none; stroke: color-mix(in srgb, var(--reservoir) 65%, var(--porcelain)); }
+.pictogram-filled { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--icon-fill)) 0 0); }
+.pictogram-filled .pictogram-shape { fill: var(--utility-blue); }
+.pictogram-filled .pictogram-detail { fill: none; }
+.pictogram-key { font-size: 18px; }
 .browser-report .human-scale { color: var(--ink); font-weight: 650; }
 .report-action-panel { padding-block: var(--space-xs); }
 .report-caution { color: var(--reservoir); font-weight: 700; }
@@ -384,24 +396,36 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .browser-stat strong { display: block; color: var(--reservoir); font-size: 48px; font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
 .browser-stat p { margin: 0; }
 
-.browser-chart-grid { display: grid; gap: var(--space-lg); }
+.browser-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.period-chart, .season-chart:last-child { grid-column: 1 / -1; }
 .chart-unit { color: var(--muted); }
-.period-bars { --line-label-width: min(96px, 26vw); padding-inline-start: var(--line-label-width); font-size: 16px; line-height: 1.5; }
-.period-callouts { display: grid; gap: var(--space-sm); position: relative; }
-.period-callouts.has-recent::before { content: ''; position: absolute; inset-block: 0; left: var(--recent-position); border-left: 1px solid var(--utility-blue); }
+.period-bars { --line-label-width: min(82px, 23vw); padding-inline-start: var(--line-label-width); font-size: 16px; line-height: 1.5; }
+.period-callouts { display: grid; gap: var(--space-sm); position: relative; overflow: hidden; }
+.period-callout-row { position: relative; }
+.period-callout-row::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--position);
+  height: 100vh;
+  border-left: 1px solid var(--reservoir);
+}
 .period-callout {
-  --callout-width: min(208px, calc(100% - 12px));
+  --callout-width: min(240px, 100%);
   position: relative;
+  z-index: 1;
   width: var(--callout-width);
-  margin-inline-start: clamp(0px, calc(var(--position) - var(--callout-width)), calc(100% - var(--callout-width)));
-  padding: 0 var(--space-xs) var(--space-xs);
+  margin-inline-start: clamp(0px, calc(var(--position) - var(--callout-width) / 2), calc(100% - var(--callout-width)));
+  padding: var(--space-xs) var(--space-sm);
   border-bottom: 1px solid var(--reservoir);
   background: var(--glass-solid-surface);
   border-radius: var(--radius-sm);
 }
 .period-callout strong, .period-callout span { display: block; }
-.recent-callout { border-color: var(--utility-blue); }
-.period-plot { position: relative; margin-top: var(--space-md); height: 220px; border-bottom: 2px solid var(--muted); }
+.period-callout strong { color: var(--reservoir); }
+.period-callout .pattern-label { margin-top: var(--space-xs); font-weight: 700; }
+.pattern-callout { border-inline-start: 3px solid var(--sand); }
+.period-plot { position: relative; margin-top: var(--space-sm); height: 210px; border-bottom: 2px solid var(--muted); }
 .period-columns { height: 100%; display: grid; grid-template-columns: repeat(var(--period-count), minmax(0, 1fr)); }
 .period-column { position: relative; display: flex; align-items: flex-end; padding-inline: 2px; min-width: 0; }
 :where(.period-bar, .season-fill, .peer-fill) {
@@ -413,10 +437,9 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 }
 .period-bar { width: 100%; height: var(--level); }
 .period-column.is-peak .period-bar { --bar-color: var(--reservoir); --bar-tint: 96%; }
-.period-leader { position: absolute; top: calc(-1 * var(--space-md)); bottom: var(--level); left: 50%; border-left: 1px solid var(--utility-blue); }
-.period-column.is-peak .period-leader { border-color: var(--reservoir); }
+.period-leader { position: absolute; top: calc(-1 * var(--space-sm)); bottom: var(--level); left: 50%; border-left: 1px solid var(--reservoir); }
 .normal-use-line { position: absolute; bottom: var(--level); left: calc(-1 * var(--line-label-width)); right: 0; border-top: 2px solid var(--sand); }
-.normal-use-line span { position: absolute; bottom: 2px; left: 0; width: calc(var(--line-label-width) - var(--space-xs)); font-weight: 700; }
+.normal-use-line span { position: absolute; bottom: 2px; left: 0; width: calc(var(--line-label-width) - var(--space-xs)); font-weight: 700; color: var(--ink); }
 .period-years { position: relative; height: 1.5em; margin-top: var(--space-xs); color: var(--ink); }
 .period-years span { position: absolute; }
 .period-zero { left: calc(-1 * var(--line-label-width)); }
@@ -424,23 +447,47 @@ mud-buddy-app.has-browser-report .mascot-card { display: none; }
 .year-middle { left: var(--middle-position); transform: translateX(-50%); }
 .year-last { right: 0; }
 .chart-history { margin-top: var(--space-lg); }
-.season-bars { display: grid; gap: var(--space-md); }
-.season-row { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); }
-.season-fill { position: absolute; inset-block: 0; left: 0; }
+
+.season-bars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg); }
+.season-row { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; border-top: 1px solid color-mix(in srgb, var(--reservoir) 22%, var(--line)); padding-block: var(--space-sm); }
+.season-reading { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); }
+.season-name { font-weight: 700; }
+.season-reading strong { color: var(--reservoir); font-size: 22px; }
+.season-scale, .peer-scale, .chart-scale { color: var(--ink); font-size: 16px; }
+.season-track { height: 30px; position: relative; background: color-mix(in srgb, var(--mist) 76%, var(--porcelain)); border-left: 2px solid var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; overflow: hidden; }
+.season-fill { position: absolute; inset-block: 0; left: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .season-winter .season-fill { --bar-tint: 18%; }
 .season-spring .season-fill { --bar-tint: 34%; }
 .season-fall .season-fill { --bar-tint: 46%; }
 .season-summer .season-fill { --bar-color: var(--reservoir); --bar-tint: 60%; }
-.season-reading { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs) var(--space-sm); padding: var(--space-md); }
-.season-name { font-weight: 700; }
-.season-scale { grid-column: 1 / -1; font-size: 16px; }
-.season-reading strong { text-align: right; }
+.season-pair-summary { margin-top: var(--space-lg); }
+.season-lift strong { color: var(--reservoir); }
 
+.peer-band { display: grid; gap: var(--space-lg); padding-block: var(--space-sm); }
+.peer-row { position: relative; }
+.peer-reading {
+  --reading-width: min(240px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-xs) var(--space-sm);
+  width: var(--reading-width);
+  margin-inline-start: clamp(0px, calc(var(--peer-position) - var(--reading-width) / 2), calc(100% - var(--reading-width)));
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: 1px solid var(--reservoir);
+}
+.peer-name, .peer-value { color: var(--reservoir); }
+.peer-value { font-size: 22px; }
+.peer-scale { grid-column: 1 / -1; }
+.peer-track { height: 16px; position: relative; background: color-mix(in srgb, var(--mist) 76%, var(--porcelain)); border-left: 2px solid var(--muted); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.peer-fill { position: absolute; left: var(--peer-low); width: calc(var(--peer-high) - var(--peer-low)); inset-block: 0; --bar-tint: 34%; border-radius: var(--radius-sm); }
+.peer-marker { position: absolute; left: var(--peer-position); transform: translateX(-50%); inset-block: -2px; width: 3px; background: var(--reservoir); }
+.peer-you .peer-marker { width: 5px; }
+.peer-you .peer-marker::before { content: ''; display: block; width: 12px; height: 12px; border: 2px solid var(--porcelain); border-radius: 50%; background: var(--reservoir); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+.savings-total { color: var(--reservoir); font-weight: 700; }
 .savings-opportunity-list { display: grid; gap: var(--space-md); }
 .savings-opportunity { padding-top: var(--space-md); border-top: 1px solid var(--line); }
-.savings-opportunity span { display: block; font-weight: 700; }
-.savings-opportunity strong { display: block; color: var(--reservoir); font-size: 48px; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
-.savings-opportunity em { display: block; color: var(--ink); font-style: normal; font-weight: 650; }
+.savings-opportunity h4 { color: var(--reservoir); margin: 0 0 var(--space-xs); }
 .browser-report .tiny-disclaimer { margin: var(--space-lg) 0 0; color: var(--muted); }
 .share-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, .65fr); gap: var(--space-lg); align-items: stretch; }
 .share-card-preview { display: grid; gap: var(--space-md); padding: var(--space-xl); color: var(--ink); }
@@ -488,7 +535,7 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
 @media (max-width: 760px) {
   .landing { grid-template-columns: 1fr; }
   .landing-copy { padding: var(--space-lg); }
-  .share-card { grid-template-columns: 1fr; }
+  .share-card, .browser-chart-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 620px) {
@@ -556,12 +603,16 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .period-bar { background: var(--ink); opacity: .55; box-shadow: none; }
   .period-column.is-peak .period-bar { background: var(--ink); opacity: 1; }
   .normal-use-line { border-color: var(--ink); border-top-style: dashed; }
-  .period-callout, .period-callouts.has-recent::before, .period-leader, .period-column.is-peak .period-leader { border-color: var(--ink); }
-  .season-row .season-fill { background: var(--ink); }
+  .period-callout, .period-callout-row::after, .period-leader, .peer-reading { border-color: var(--ink); background-color: var(--porcelain); }
+  .season-row .season-fill { background: var(--ink); box-shadow: none; }
   .season-summer .season-fill { opacity: .38; }
   .season-fall .season-fill { opacity: .30; }
   .season-spring .season-fill { opacity: .24; }
-  .weekend-list li::before, .period-bars, .season-fill { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .season-winter .season-fill { opacity: .18; }
+  .peer-fill { background: var(--ink); opacity: .24; box-shadow: none; }
+  .peer-marker, .peer-you .peer-marker::before { background: var(--ink); }
+  .pictogram-icons { filter: grayscale(1); }
+  .weekend-list li::before, .period-bars, .season-fill, .peer-band, .pictogram-icons { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .method-details:not([open]) > :not(summary) { display: block !important; }
   .method-details::details-content { content-visibility: visible !important; }
   .method-details summary { list-style: none; }
