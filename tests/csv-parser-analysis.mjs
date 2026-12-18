@@ -1,8 +1,10 @@
 import fs from 'node:fs/promises';
+import { deepEqual, equal } from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEbmudCsv } from '../src/ebmud-csv.js';
 import { analyzeWaterUse } from '../src/water-analysis.js';
+import { dailyPictograms, humanScale, peerBand, periodPatternAnnotations, savingsEquivalent, winterSummerDifference } from '../src/report-comparisons.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -89,5 +91,48 @@ try {
   missingError = error.message;
 }
 assert(missingError.includes('has the dates and water use numbers it needs'), 'missing columns should produce a clear error');
+
+// Derived display comparisons use the existing metrics, never change them.
+equal(humanScale(162), 'about 4 bathtubs a day');
+equal(humanScale(60, true), 'about 1.5 extra bathtubs a day');
+equal(humanScale(-2, true), 'about 1 fewer toilet flush a day');
+equal(humanScale(0, true), 'no extra bathtubs a day');
+equal(humanScale(0.01), 'less than 0.1 toilet flushes a day');
+
+const [normal, peak] = dailyPictograms([421, 2082]);
+deepEqual([normal.unit, normal.count, normal.group, normal.fills.length], ['bathtub', 11, 10, 7]);
+deepEqual([peak.unit, peak.count, peak.group, peak.fills.length], ['bathtub', 52, 10, 7]);
+assert(Math.abs(normal.fills[1] - 0.1) < 1e-6 && Math.abs(peak.fills[5] - 0.2) < 1e-6, 'Grouped pictograms must retain partial fills');
+const [small, large] = dailyPictograms([8, 48]);
+deepEqual([small.unit, small.count, small.group, small.fills], ['toilet flush', 5, 1, [1, 1, 1, 1, 1, 0]]);
+deepEqual([large.unit, large.count, large.group, large.fills], ['bathtub', 1, 1, [1, 0]]);
+equal(dailyPictograms([0, 0])[0].fills[0], 0);
+
+const pairedRows = [
+  { gpd: 120, avg: 160, top: 80 },
+  { gpd: 160, avg: 200, top: 120 },
+  { gpd: 500, avg: null, top: 100 },
+  { gpd: 300, avg: 200, top: null },
+  { gpd: 400, avg: 100, top: 200 }
+];
+deepEqual(peerBand(pairedRows), { bills: 2, you: 140, average: 180, efficient: 100 });
+equal(peerBand(pairedRows.slice(2)), null);
+equal(winterSummerDifference({ rows: [{ season: 'Winter' }, { season: 'Summer' }], seasonAverages: { Winter: 146, Summer: 239 } }), 93);
+equal(winterSummerDifference({ rows: [{ season: 'Winter' }], seasonAverages: { Winter: 146, Summer: 0 } }), null);
+const stepped = [140, 145, 150, 220, 225, 210].map((gpd) => ({ gpd }));
+deepEqual(periodPatternAnnotations(stepped, { baselineRising: true, baselineChange: 73, seasonalLift: 0 }),
+  [{ index: 3, label: 'Use stepped up here and stayed up in the bills shown.' }]);
+deepEqual(periodPatternAnnotations(stepped.toReversed(), { baselineRising: false, baselineChange: -73, seasonalLift: 0 }),
+  [{ index: 3, label: 'Use stepped down here and stayed down in the bills shown.' }]);
+deepEqual(periodPatternAnnotations(stepped, { baselineRising: false, baselineChange: 73, seasonalLift: 0 }), []);
+deepEqual(periodPatternAnnotations([140, 145, 150, 220, 225, 149].map((gpd) => ({ gpd })),
+  { baselineRising: true, baselineChange: 73, seasonalLift: 0 }), []);
+deepEqual(periodPatternAnnotations([{ season: 'Winter', gpd: 100 }, { season: 'Summer', gpd: 190 }, { season: 'Fall', gpd: 140 }],
+  { baselineRising: false, baselineChange: 0, seasonalLift: 50 }), [{ index: 1, label: 'Warmer-season high' }]);
+equal(savingsEquivalent({ kind: 'warmer-season', volumeGallons: 2250, periodDays: 150 }), 'about 1.5 minutes of garden-hose use a day');
+equal(savingsEquivalent({ kind: 'daily-increase', volumeGallons: 7300, periodDays: 365 }), 'about 13 toilet flushes a day');
+equal(savingsEquivalent({ kind: 'peak-excess', volumeGallons: 5220, periodDays: 60 }), 'about 15 bathtubs a week');
+equal(savingsEquivalent({ kind: 'steady' }), null);
+console.log('report-comparisons: OK volume rounding, grouped pictogram fills, paired benchmarks, season difference, sustained annotations, and savings equivalents');
 
 console.log('csv-parser-analysis: OK browser parser handles sample, BOM, quoted values/newlines, N/A, malformed values, row caps, strict dates, and missing columns');

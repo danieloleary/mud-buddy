@@ -61,12 +61,17 @@ try {
 
   let reportText = await page.locator('[data-testid="browser-report"]').innerText();
   let reportTextLower = reportText.toLowerCase();
-  for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Normal daily use estimate', 'Outdoor watering clue', 'Normal use', 'Each bar is one bill.', 'Average gallons per day (GPD) by season.']) {
+  for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Use your estimated normal day to compare bills.', 'Summer and fall', 'Normal use', 'Each bar is one bill.', 'Average gallons per day (GPD) by season.']) {
     if (!reportTextLower.includes(required.toLowerCase())) throw new Error(`Golden sample report missing: ${required}`);
   }
 
+  const sampleReport = await page.$('[data-testid="browser-report"]');
   await page.locator('#csvInput').setInputFiles(syntheticCsv);
-  await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Made from your water use file'), null, { timeout: 6000 });
+  await page.waitForFunction((previous) => {
+    const report = document.querySelector('[data-testid="browser-report"]');
+    return report && report !== previous && report.textContent.includes('Made from your water use file');
+  }, sampleReport, { timeout: 6000 });
+  await sampleReport.dispose();
   reportText = await page.locator('[data-testid="browser-report"]').innerText();
   reportTextLower = reportText.toLowerCase();
   if (!reportTextLower.includes('Made from your water use file'.toLowerCase())) throw new Error('Synthetic upload did not render uploaded-source label');
@@ -79,10 +84,15 @@ try {
   for (const scenario of scenarioCsvs) {
     const scenarioPath = path.join(syntheticDir, scenario);
     const scenarioName = scenario.replace(/\.csv$/i, '');
+    const previousReport = await page.$('[data-testid="browser-report"]');
     await page.locator('#csvInput').setInputFiles(scenarioPath);
-    await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Made from your water use file'), null, { timeout: 6000 });
+    await page.waitForFunction((previous) => {
+      const report = document.querySelector('[data-testid="browser-report"]');
+      return report && report !== previous && report.textContent.includes('Made from your water use file');
+    }, previousReport, { timeout: 6000 });
+    await previousReport.dispose();
     const scenarioText = await page.locator('[data-testid="browser-report"]').innerText();
-    for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Normal daily use estimate', 'Outdoor watering clue', 'Normal use', 'Each bar is one bill.', 'Average gallons per day (GPD) by season.']) {
+    for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Use your estimated normal day to compare bills.', 'Summer and fall', 'Normal use', 'Each bar is one bill.', 'Average gallons per day (GPD) by season.']) {
       if (!scenarioText.toLowerCase().includes(required.toLowerCase())) throw new Error(`${scenarioName} report missing: ${required}`);
     }
     await page.locator('[data-testid="browser-report"]').screenshot({ path: path.join(outDir, `scenario-${scenarioName}-full-report.png`) });

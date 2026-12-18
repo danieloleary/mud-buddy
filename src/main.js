@@ -49,20 +49,22 @@ class MudBuddyApp extends HTMLElement {
           <span><strong>Mud Buddy</strong><small>for EBMUD customers</small></span>
         </a>
         <nav aria-label="Main navigation">
-          <a href="#resources">EBMUD help</a>
+          <a id="resourceNav" href="#resources">EBMUD help</a>
           <a href="#privacy">Privacy</a>
         </nav>
       </header>
 
       <main id="top">
         <section class="landing shell" id="home">
-          <div class="landing-copy reveal">
+          <div class="landing-copy">
             <h1>Understand your water use.</h1>
             <p class="lede">Get a private report that shows what changed, what might explain it, and what to check next.</p>
           </div>
 
-          <div class="landing-product reveal delay-1">
+          <div class="landing-product">
             <div class="material-card upload-card" id="analyze">
+              <details class="upload-options" open>
+                <summary>Choose another file or sample</summary>
               <details class="file-guide" id="how">
                 <summary>How to get your file from EBMUD</summary>
                 <ol class="file-guide-steps">
@@ -84,14 +86,15 @@ class MudBuddyApp extends HTMLElement {
               <button class="dropzone" id="dropzone" type="button">
                 Drag your file here or tap to choose it
               </button>
-              <md-linear-progress id="uploadProgress" value="0" aria-label="Getting your report ready" hidden></md-linear-progress>
-              <p id="uploadStatus" class="upload-status" aria-live="polite"></p>
               <details class="paste-csv">
                 <summary>Paste text from your file</summary>
                 <p>Copy all the text from the file EBMUD gives you (a CSV file), then paste it here.</p>
                 <textarea id="pasteCsv" rows="2" aria-label="Paste text from your water use file" placeholder="Paste the copied text here" autocomplete="off" spellcheck="false"></textarea>
               </details>
               <md-outlined-button id="trySample">Try sample report</md-outlined-button>
+              </details>
+              <md-linear-progress id="uploadProgress" value="0" aria-label="Getting your report ready" hidden></md-linear-progress>
+              <p id="uploadStatus" class="upload-status" aria-live="polite"></p>
               <div class="local-proof" id="privacy">
                 <md-icon-button aria-label="How Mud Buddy keeps your file private" id="openChecklist"><span class="icon-glyph" aria-hidden="true" data-icon="shield"></span></md-icon-button>
                 <p>Your file stays in this browser. Mud Buddy never sends it, stores it, or puts it in a web address.</p>
@@ -249,6 +252,8 @@ class MudBuddyApp extends HTMLElement {
     this.lastShareText = buildShareText(analysis);
     renderBrowserReport(this.querySelector('#browserReport'), analysis, options);
     this.classList.add('has-browser-report');
+    this.querySelector('.upload-options').open = false;
+    this.querySelector('#resourceNav').setAttribute('href', '#report-resources');
     this.querySelector('#analyzeAnother')?.addEventListener('click', () => this.querySelector('#csvInput').click());
     this.querySelector('#printReport')?.addEventListener('click', () => window.print());
     this.querySelectorAll('[data-share-report="true"]').forEach((node) => {
@@ -258,7 +263,7 @@ class MudBuddyApp extends HTMLElement {
       node.addEventListener('click', () => this.copyShareSummary());
     });
     this.setUploadState('Your report is ready to read below.', 1);
-    this.querySelector('#browserReport').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.querySelector('#browserReport').scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 
   async shareReport() {
@@ -293,6 +298,8 @@ class MudBuddyApp extends HTMLElement {
   showUploadError(error) {
     this.querySelector('#browserReport').replaceChildren();
     this.classList.remove('has-browser-report');
+    this.querySelector('.upload-options').open = true;
+    this.querySelector('#resourceNav').setAttribute('href', '#resources');
     this.setUploadState(error instanceof Error ? error.message : 'Choose the water use file from EBMUD again to try another report.', 0, true);
   }
 }

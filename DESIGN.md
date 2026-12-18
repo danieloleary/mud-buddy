@@ -23,17 +23,26 @@ colors:
   coral: "#C84A3A"
 typography:
   family: "Inter, ui-sans-serif, system-ui, sans-serif"
-  display: "700 48px/1.04 Inter"
-  h1: "700 40px/1.08 Inter"
-  h2: "680 28px/1.12 Inter"
-  h3: "650 19px/1.24 Inter"
-  body: "400 15px/1.55 Inter"
-  label: "650 13px/1.3 Inter"
+  display: "700 48px/1.5 Inter"
+  h1: "700 40px/1.5 Inter"
+  h2: "680 28px/1.5 Inter"
+  h3: "650 24px/1.5 Inter"
+  body: "400 18px/1.5 Inter"
+  label: "650 16px/1.5 Inter"
 rounded:
   sm: 6px
   md: 8px
   lg: 12px
   full: 9999px
+  glass: 24px
+  glass-control: 16px
+glass:
+  backdrop: reservoir, utility-blue, aqua blended with porcelain, porcelain
+  surface: porcelain at 88% opacity
+  border: porcelain at 72% opacity
+  refraction: blur(20px) saturate(118%)
+  fallback: ivory
+  reduced-transparency: porcelain
 spacing:
   xs: 4px
   sm: 8px
@@ -53,15 +62,15 @@ Build the actual usable app first. The first screen must make it obvious that a 
 
 ## Visual Direction
 
-Use Claude-like warmth in light mode, X/xAI restraint in density and contrast, and Linear-like precision in alignment. Prefer parchment and ivory surfaces, porcelain active controls, dark ink text, quiet borders, and utility blue as the primary action color.
+Use Claude-like warmth in light mode, X/xAI restraint in density and contrast, and Linear-like precision in alignment. Use a calm reservoir-to-porcelain water gradient, frosted porcelain surfaces, dark ink and graphite text, and reservoir for primary actions.
 
 The palette should feel like a friendly sibling to EBMUD's civic-water identity: utility blue, reservoir blue, aqua, mint, and warm amber. Don't use EBMUD logos, authenticated screenshots, or anything that implies official endorsement.
 
 ## Components
 
-Use borders before shadows. Cards should be flat, bordered, and compact. Use larger radii only for generated imagery frames, not every panel. Avoid nested cards inside cards.
+Use the shared liquid glass recipe for site panels and report cards. A translucent porcelain tint, bright inner edge, and soft contact and depth shadows give the cards a continuous 24 px curve. Controls use 16 px curves. Keep cards compact and use hierarchy and whitespace to group information. The display specification defines the accessibility floors and fallbacks.
 
-Buttons should be compact and direct. One primary button per decision area. Secondary actions should be quieter. Focus states must be visible and accessible.
+Buttons should be direct, with at least 52 px touch targets. Use one solid reservoir primary action per decision area and quieter glass secondary controls. Focus states must be visible and accessible.
 
 ## Imagery
 

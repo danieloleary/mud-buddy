@@ -1,5 +1,8 @@
 import { GAL_PER_CCF } from './ebmud-csv.js';
 
+const DAYS_PER_YEAR = 365;
+const WATERING_SEASON_DAYS = 150;
+
 function avg(values) {
   const xs = values.filter((value) => Number.isFinite(value));
   return xs.length ? xs.reduce((sum, value) => sum + value, 0) / xs.length : 0;
@@ -30,7 +33,7 @@ function signedGpd(value) {
 }
 
 function gallonsPerDayToYear(value) {
-  return Math.max(0, Math.round(value * 365));
+  return Math.max(0, Math.round(value * DAYS_PER_YEAR));
 }
 
 function gallonsForDays(value, days) {
@@ -92,7 +95,7 @@ function computeWaterMetrics(rows, invalidRows) {
   const hasPartialData = rows.length < 8;
   const estimatedReadDays = Number.isFinite(peak.days) && peak.days > 0 ? peak.days : 30;
   const peakExcessGallons = gallonsForDays(Math.max(0, peakDelta), estimatedReadDays);
-  const outdoorOpportunityGallons = gallonsForDays(seasonalLift * 0.25, 150);
+  const outdoorOpportunityGallons = gallonsForDays(seasonalLift * 0.25, WATERING_SEASON_DAYS);
   const dataQualityNote = `${rows.length} billing period${rows.length === 1 ? '' : 's'} read and ${invalidRows.length} line${invalidRows.length === 1 ? '' : 's'} skipped.`;
 
   return {
@@ -163,6 +166,7 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
     peakSeasonOutdoor,
     hasPartialData,
     peakExcessGallons,
+    estimatedReadDays,
     outdoorOpportunityGallons,
     dataQualityNote
   } = metrics;
@@ -311,6 +315,9 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   if (outdoorOpportunityGallons > 0) {
     savingsOpportunities.push({
       title: 'Use less water in warmer months',
+      kind: 'warmer-season',
+      volumeGallons: outdoorOpportunityGallons,
+      periodDays: WATERING_SEASON_DAYS,
       gallons: formatGallons(outdoorOpportunityGallons),
       detail: `Using a quarter less of the extra water from warmer months would save about ${formatGallons(outdoorOpportunityGallons)} over a long watering season.`,
       action: 'Run each part of your sprinkler system for 3 minutes and look for broken sprinklers, mist, wet sidewalks, runoff, and soggy spots.'
@@ -319,6 +326,9 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   if (baselineOpportunityGallons > 0) {
     savingsOpportunities.push({
       title: 'Check for extra daily use',
+      kind: 'daily-increase',
+      volumeGallons: baselineOpportunityGallons,
+      periodDays: DAYS_PER_YEAR,
       gallons: formatGallons(baselineOpportunityGallons),
       detail: `Using a quarter less of the recent increase in daily use would save about ${formatGallons(baselineOpportunityGallons)} over a year.`,
       action: 'Try a toilet dye test, see whether the meter moves with everything off, and check indoor and outdoor faucets and valves.'
@@ -327,6 +337,9 @@ export function analyzeWaterUse(rows, invalidRows = [], warnings = []) {
   if (peakExcessGallons > 0) {
     savingsOpportunities.push({
       title: 'Review your highest-use bill',
+      kind: 'peak-excess',
+      volumeGallons: peakExcessGallons,
+      periodDays: estimatedReadDays,
       gallons: formatGallons(peakExcessGallons),
       detail: `Your ${formatMonth(peak.date)} bill shows about ${formatGallons(peakExcessGallons)} more than your usual use for the same number of days.`,
       action: 'Think about weather, guests, new plants, sprinkler changes, repairs, trips, pool or hot tub fills, or extra laundry at the time.'

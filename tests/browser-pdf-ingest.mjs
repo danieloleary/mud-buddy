@@ -94,6 +94,11 @@ try {
     });
     assert.ok(pasteCanceled, 'Paste should prevent the browser from inserting raw CSV');
     await expect(guidance).toContainText('Your report is ready to read below.');
+    // A successful report collapses the upload options. Inspect the retained
+    // input directly, then reopen the panel and prove the field is still empty.
+    await expect(page.locator('#pasteCsv')).toHaveValue('');
+    await page.locator('.upload-options > summary').click();
+    await expect(paste).toBeVisible();
     await expect(paste).toHaveValue('');
     await expect(page.getByText('1 billing period analyzed. 0 rows skipped.')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('SYNTHETIC-PASTE');
