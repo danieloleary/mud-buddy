@@ -31,6 +31,20 @@ Mud Buddy may count potential savings when a user reports or documents an action
 - Adjusting landscape watering after seeing likely outdoor watering increase.
 - Understanding that normal household use changed and setting a new conservation target.
 
+## Browser report estimates
+
+The browser report presents independent what-if volumes from the uploaded
+daily-use rates and explicit durations. A warmer-month example uses a
+quarter of the seasonal extra over 150 days. A daily-use example uses a
+stated change over 30 days, and a high-bill example uses its bill length.
+The recommended checks determine the primary scenario.
+
+`totalOpportunityGallons` carries that primary scenario's volume. Other
+scenarios can cover the same water or different stretches of time, so each
+stands on its own. These examples quantify possible changes to investigate.
+They do not measure actual water saved or predict the household's water
+charges. See the [display specification](display-spec.md#human-scale-and-analogy-calculations).
+
 ## What Mud Buddy must not claim
 
 - Mud Buddy doesn't certify actual water savings.

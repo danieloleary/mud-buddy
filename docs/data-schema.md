@@ -33,7 +33,16 @@ Rows are excluded if required numeric values are missing, `Customer GPD` is `N/A
 
 ## Browser-local analysis
 
-The public site parses usage file text in browser memory and returns summary metrics: valid rows, invalid rows, total CCF, total gallons, average GPD, baseline GPD, likely outdoor watering, peak period, peer comparison, and insights.
+The public site parses usage file text in browser memory and returns
+summary metrics including valid and invalid rows, total CCF and gallons,
+average and estimated normal GPD, the peak period, and contextual
+comparisons. With sufficient history, `depth` carries the pooled seasonal
+comparison, matched cooler-season drift, peak context, and matched
+household-reference trend. The ordered `recommendations` array carries the
+practical checks, and `savingsOpportunities` carries independent what-if
+volumes with their time windows. See the
+[display specification](display-spec.md#derived-evidence-and-priorities)
+for each field's evidence requirements.
 
 The browser report shouldn't render account numbers, meter IDs, filenames, raw usage-file rows, service addresses, local paths, or exact private identifiers.
 
