@@ -20,6 +20,7 @@ const files = [
   'docs/acceptance-criteria.md',
   'docs/backlog.md',
   'docs/data-schema.md',
+  'docs/display-spec.md',
   'docs/plan-and-status.md',
   'docs/responsible-use.md',
   'docs/browser-local-proof.md',
@@ -35,6 +36,21 @@ for (const rel of files) {
   if (text.includes('\\uFEFF')) throw new Error(rel + ' contains escaped BOM text');
   if (text.indexOf('\uFEFF') > 0) throw new Error(rel + ' contains misplaced BOM');
   combined += '\n--- ' + rel + ' ---\n' + text;
+}
+
+const displayDoc = await fs.readFile(path.join(root, 'docs/display-spec.md'), 'utf8');
+const [displaySchema, ...displayExamples] = [...displayDoc.matchAll(/```json\n([\s\S]*?)\n```/g)].map((match) => JSON.parse(match[1]));
+const exampleTypes = displayExamples.map((example) => example.chart);
+for (const chart of ['normal-use-card', 'period-bars', 'season-bars', 'peer-band']) {
+  if (!exampleTypes.includes(chart)) throw new Error(`Display spec missing the ${chart} example`);
+}
+for (const example of displayExamples) {
+  for (const field of displaySchema.required) {
+    if (!Object.hasOwn(example, field)) throw new Error(`Display spec example ${example.chart} missing ${field}`);
+  }
+  if (!displaySchema.properties.chart.enum.includes(example.chart) || !example.title.trim() || !/gallons per day/i.test(example.subtitle) || !example.humanScale.trim()) {
+    throw new Error(`Display spec example ${example.chart} missing a supported chart, finding, plain unit, or human comparison`);
+  }
 }
 
 const aiTools = await fs.readFile(path.join(root, 'docs/use-with-ai-tools.md'), 'utf8');
