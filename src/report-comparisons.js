@@ -102,6 +102,13 @@ export function periodPatternAnnotations(rows, analysis) {
   return annotations;
 }
 
+export function weeklyBathtubs(item) {
+  if (!(item.volumeGallons > 0 && item.periodDays > 0)) return null;
+  const tubs = item.volumeGallons / item.periodDays * 7 / BATHTUB_GALLONS;
+  const rounded = roundedCount(tubs, true);
+  return `${approximate(tubs, rounded)} bathtub${rounded === 1 ? '' : 's'} a week`;
+}
+
 export function savingsEquivalent(item) {
   if (!(item.volumeGallons > 0 && item.periodDays > 0)) return null;
   const daily = item.volumeGallons / item.periodDays;
@@ -111,7 +118,5 @@ export function savingsEquivalent(item) {
     return `${approximate(minutes, rounded)} ${rounded === 1 ? 'minute' : 'minutes'} of garden-hose use a day`;
   }
   if (daily < BATHTUB_GALLONS) return humanScale(daily);
-  const tubs = daily * 7 / BATHTUB_GALLONS;
-  const rounded = roundedCount(tubs, true);
-  return `${approximate(tubs, rounded)} bathtub${rounded === 1 ? '' : 's'} a week`;
+  return weeklyBathtubs(item);
 }

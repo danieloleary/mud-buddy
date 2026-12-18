@@ -1,18 +1,21 @@
 {
   "irrigation-summer-heavy": [
-    "Outdoor watering is the first thing to check.",
-    "Run each part of your watering system for 3 minutes"
+    "Start with outdoor watering, if you water outside.",
+    "Check your watering timer",
+    "Watch each watering zone"
   ],
   "possible-toilet-leak": [
-    "Normal daily use is rising.",
-    "Try a toilet dye test, then turn off anything using water and watch the water meter."
+    "Daily use is higher on later bills.",
+    "Try a toilet dye test",
+    "Check whether the meter stays still"
   ],
   "usage-drop-conservation": [
     "Usage is lower than earlier periods.",
-    "Write down what changed so you can compare with your next bill"
+    "Keep doing what helped"
   ],
   "flatline-meter-check": [
-    "Look at changes around the home.",
-    "Normal daily use looks steady."
+    "Steady use can be normal.",
+    "Compare your next like-season bill",
+    "Usage is unusually flat."
   ]
 }

@@ -389,25 +389,36 @@ mud-buddy-app.has-browser-report .resource-strip { display: none; }
 .browser-report .human-scale { color: var(--ink); font-weight: 650; }
 .report-action-panel { padding-block: var(--space-xs); }
 .next-checks-card { border-top: 3px solid var(--sand); }
-.check-intro { font-weight: 650; color: var(--ink); }
-.next-check-list { display: grid; gap: var(--space-md); margin: var(--space-md) 0 var(--space-xl); padding: 0; list-style: none; }
+.next-check-list { display: grid; gap: var(--space-lg); margin: var(--space-md) 0; padding: 0; list-style: none; }
+.check-item {
+  border-top: 1px solid color-mix(in srgb, var(--reservoir) 20%, var(--line));
+  padding-top: var(--space-md);
+}
 .check-step {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: var(--space-md);
   align-items: start;
   min-height: 52px;
-  border-top: 1px solid color-mix(in srgb, var(--reservoir) 20%, var(--line));
-  padding-block: var(--space-md) var(--space-xs);
   cursor: pointer;
 }
-.check-step input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--reservoir); }
+.check-step input { width: 24px; height: 24px; margin: 3px 0 0; accent-color: var(--reservoir); }
 .check-step input:focus-visible { outline: 3px solid var(--reservoir); outline-offset: 3px; }
-.check-step strong, .check-done { display: block; }
-.check-done { margin-top: var(--space-xs); color: var(--muted); }
-.fixture-worksheet { border-block: 1px solid color-mix(in srgb, var(--reservoir) 22%, var(--line)); margin-block: var(--space-lg); }
-.fixture-steps { display: grid; gap: var(--space-md); margin-block: var(--space-md); padding-inline-start: var(--space-xl); }
-.official-check { margin-top: var(--space-lg); }
+.check-title, .check-effort, .check-instructions, .check-done { display: block; }
+.check-title { color: var(--reservoir); font-size: 20px; }
+.check-effort { color: var(--muted); font-weight: 650; margin-top: var(--space-xs); }
+.check-instructions, .check-done { margin-top: var(--space-sm); }
+.check-done { color: var(--ink); }
+.check-help { margin-top: var(--space-xs); padding-inline-start: calc(24px + var(--space-md)); }
+.browser-report .check-help summary { font-weight: 650; }
+.check-resource {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  color: var(--reservoir);
+  font-size: 18px;
+  font-weight: 650;
+}
 .insight-list { display: grid; gap: var(--space-lg); padding-top: var(--space-md); }
 .insight-list article { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
 .insight-list .icon-glyph { color: var(--utility-blue); font-size: 22px; }
@@ -485,6 +496,7 @@ mud-buddy-app.has-browser-report .resource-strip { display: none; }
 .season-summer .season-fill { --bar-color: var(--reservoir); --bar-tint: 60%; }
 .season-pair-summary { margin-top: var(--space-lg); }
 .season-lift strong { color: var(--reservoir); }
+.browser-report .peer-trend { margin-top: var(--space-md); }
 
 .peer-band { display: grid; gap: var(--space-lg); padding-block: var(--space-sm); }
 .peer-row { position: relative; }
@@ -507,11 +519,10 @@ mud-buddy-app.has-browser-report .resource-strip { display: none; }
 .peer-you .peer-marker { width: 5px; }
 .peer-you .peer-marker::before { content: ''; display: block; width: 12px; height: 12px; border: 2px solid var(--porcelain); border-radius: 50%; background: var(--reservoir); position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
-.savings-total { color: var(--reservoir); font-weight: 700; }
-.savings-opportunity-list { display: grid; gap: var(--space-md); }
 .savings-opportunity { padding-top: var(--space-md); border-top: 1px solid var(--line); }
 .savings-opportunity h4 { color: var(--reservoir); margin: 0 0 var(--space-xs); }
-.browser-report .tiny-disclaimer { margin: var(--space-lg) 0 0; color: var(--muted); }
+.browser-report .tiny-disclaimer { margin: var(--space-md) 0 0; color: var(--muted); }
+.alternate-scenarios { border-top: 1px solid var(--line); margin-top: var(--space-md); }
 .share-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, .65fr); gap: var(--space-lg); align-items: stretch; }
 .share-card-preview { display: grid; gap: var(--space-md); padding: var(--space-xl); color: var(--ink); }
 .share-card-preview h3, .share-card-preview p, .share-card-preview small { color: var(--ink); margin: 0; }
@@ -629,7 +640,7 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
   .browser-report > *, .report-answers > *, .browser-chart-grid > * { margin-bottom: var(--space-lg); }
   .browser-report-head, .answer-card, .browser-summary-card, .savings-lab-card, .savings-opportunity,
   .insight-panel, .next-checks-card, .browser-chart-card, .browser-official-card, .glossary-card,
-  .method-details, .share-card, .browser-warning-card, .browser-disclaimer, .check-step, .fixture-steps li { break-inside: avoid; background: var(--porcelain); border-color: var(--muted); }
+  .method-details, .share-card, .browser-warning-card, .browser-disclaimer, .check-item, .check-step { break-inside: avoid; background: var(--porcelain); border-color: var(--muted); }
   .browser-report h2, .browser-report h3 { break-after: avoid; }
   .share-card-preview { background: var(--porcelain); border: 1px solid var(--ink); }
   .period-bar { background: var(--ink); opacity: .55; box-shadow: none; }
