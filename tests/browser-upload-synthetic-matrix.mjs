@@ -51,18 +51,19 @@ try {
     const csvText = await fs.readFile(csvPath, 'utf8');
     const parsed = parseEbmudCsv(csvText);
     const expected = analyzeWaterUse(parsed.rows, parsed.invalidRows, parsed.warnings);
+    const previousReport = await page.$('[data-testid="browser-report"]');
     await page.locator('#csvInput').setInputFiles(csvPath);
-    await page.waitForFunction(
-      ({ baseline }) => Number(document.querySelector('[data-testid="kpi-baseline"]')?.textContent.replaceAll(',', '')) === baseline,
-      { baseline: expected.baselineGpd },
-      { timeout: 8000 }
-    );
+    await page.waitForFunction((previous) => {
+      const report = document.querySelector('[data-testid="browser-report"]');
+      return report && report !== previous;
+    }, previousReport, { timeout: 8000 });
+    await previousReport?.dispose();
     const report = page.getByTestId('browser-report');
     const baselineText = await report.getByTestId('kpi-baseline').innerText();
     const liftText = await report.getByTestId('kpi-seasonal-lift').innerText();
     if (Number(baselineText.replaceAll(',', '')) !== expected.baselineGpd
       || Number(liftText.replaceAll(',', '').replace(' GPD', '')) !== expected.seasonalLift) {
-      throw new Error(`${item.flavor} display does not preserve the baseline and seasonal lift`);
+      throw new Error(`${item.flavor} display baseline/lift ${baselineText}/${liftText}, expected ${expected.baselineGpd}/${expected.seasonalLift} GPD`);
     }
     const peakText = await report.getByTestId('kpi-peak').innerText();
     if (Number(peakText.replaceAll(',', '')) !== expected.peakPeriod.gpd) throw new Error(`${item.flavor} peak value changed`);
