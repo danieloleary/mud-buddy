@@ -61,7 +61,7 @@ try {
 
   let reportText = await page.locator('[data-testid="browser-report"]').innerText();
   let reportTextLower = reportText.toLowerCase();
-  for (const required of ['Start here', 'Normal daily use estimate', 'Outdoor watering clue', 'Water use over time']) {
+  for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Normal daily use estimate', 'Outdoor watering clue', 'Normal use', 'Each bar is one bill.', 'Average gallons per day (GPD) by season.']) {
     if (!reportTextLower.includes(required.toLowerCase())) throw new Error(`Golden sample report missing: ${required}`);
   }
 
@@ -82,7 +82,7 @@ try {
     await page.locator('#csvInput').setInputFiles(scenarioPath);
     await page.waitForFunction(() => document.querySelector('[data-testid="browser-report"]')?.textContent?.includes('Made from your water use file'), null, { timeout: 6000 });
     const scenarioText = await page.locator('[data-testid="browser-report"]').innerText();
-    for (const required of ['Start here', 'Normal daily use estimate', 'Outdoor watering clue', 'Water use over time']) {
+    for (const required of ['Am I normal?', 'When do I peak?', 'What changed?', 'What do I check first?', 'Normal daily use estimate', 'Outdoor watering clue', 'Normal use', 'Each bar is one bill.', 'Average gallons per day (GPD) by season.']) {
       if (!scenarioText.toLowerCase().includes(required.toLowerCase())) throw new Error(`${scenarioName} report missing: ${required}`);
     }
     await page.locator('[data-testid="browser-report"]').screenshot({ path: path.join(outDir, `scenario-${scenarioName}-full-report.png`) });
