@@ -56,12 +56,12 @@ class MudBuddyApp extends HTMLElement {
 
       <main id="top">
         <section class="landing shell" id="home">
-          <div class="landing-copy reveal">
+          <div class="landing-copy">
             <h1>Understand your water use.</h1>
             <p class="lede">Get a private report that shows what changed, what might explain it, and what to check next.</p>
           </div>
 
-          <div class="landing-product reveal delay-1">
+          <div class="landing-product">
             <div class="material-card upload-card" id="analyze">
               <details class="file-guide" id="how">
                 <summary>How to get your file from EBMUD</summary>
@@ -258,7 +258,7 @@ class MudBuddyApp extends HTMLElement {
       node.addEventListener('click', () => this.copyShareSummary());
     });
     this.setUploadState('Your report is ready to read below.', 1);
-    this.querySelector('#browserReport').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.querySelector('#browserReport').scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 
   async shareReport() {
