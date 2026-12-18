@@ -89,12 +89,14 @@ function renderPictogram(gpd, { unit, count, group, fills }) {
   ]);
 }
 
-function hasInvalidPeerRatio(analysis) {
-  return /\b(?:NaN|Infinity)\b/.test(analysis.peerComparison);
+function hasUnusablePeerRatio(analysis) {
+  const averages = analysis.rows.filter((row) => Number.isFinite(row.avg));
+  return (averages.length > 0 && averages.every((row) => row.avg <= 0))
+    || /\b(?:NaN|Infinity)\b/.test(analysis.peerComparison);
 }
 
 function displayInsights(analysis) {
-  return hasInvalidPeerRatio(analysis) ? analysis.insights.filter((insight) => insight.icon !== 'groups') : analysis.insights;
+  return hasUnusablePeerRatio(analysis) ? analysis.insights.filter((insight) => insight.icon !== 'groups') : analysis.insights;
 }
 
 function renderAnswers(analysis) {
@@ -110,7 +112,7 @@ function renderAnswers(analysis) {
       el('h3', { text: 'Use your estimated normal day to compare bills.' }),
       answerNumber(number(baselineGpd), 'kpi-baseline'),
       renderPictogram(baselineGpd, normalIcons),
-      el('p', { text: hasInvalidPeerRatio(analysis) ? 'The file has too little usable information for a comparison with the household average.' : analysis.peerComparison })
+      el('p', { text: hasUnusablePeerRatio(analysis) ? 'The file has too little usable information for a comparison with the household average.' : analysis.peerComparison })
     ]),
     el('section', { class: 'answer-card', 'data-testid': 'answer-peak' }, [
       el('p', { class: 'answer-question', text: 'When do I peak?' }),

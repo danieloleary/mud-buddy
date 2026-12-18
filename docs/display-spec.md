@@ -206,8 +206,9 @@ households (top 20%) to average households. Directly label the user's marker
 occupancy, and outdoor use vary, so the band provides context. The existing
 `peerComparison` sentence averages the per-bill ratios wherever the average
 is available. Retain that wording and distinguish it from the band of
-averages. If the file makes that ratio nonfinite, show that there is too
-little usable comparison information and omit the ratio-based clue. Use only the file's references, with no outside benchmarks,
+averages. If the available household averages are all zero, or if the ratio is
+nonfinite, show that there is too little usable comparison information and
+omit the ratio-based clue. Use only the file's references, with no outside benchmarks,
 neighbor rankings, or performance grades.
 
 ### Pictogram rows
