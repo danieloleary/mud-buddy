@@ -59,6 +59,7 @@
   --glass-specular: var(--glass-specular-edge), inset 0 0 18px color-mix(in srgb, var(--porcelain) 34%, transparent);
   --glass-shadow: 0 2px 6px color-mix(in srgb, var(--reservoir) 16%, transparent), 0 14px 34px color-mix(in srgb, var(--reservoir) 18%, transparent);
   --glass-effects: var(--glass-specular), var(--glass-shadow);
+  --glass-sheen-opacity: .06;
   --glass-bar-highlight: color-mix(in srgb, var(--porcelain) 30%, transparent);
   --glass-bar-shadow: inset 0 1px 0 color-mix(in srgb, var(--porcelain) 70%, transparent), inset 0 -5px 8px color-mix(in srgb, var(--reservoir) 21%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--reservoir) 20%, transparent);
   --glass-bar-base: transparent;
@@ -125,6 +126,8 @@ md-text-button {
 }
 md-filled-button {
   --md-filled-button-container-height: 52px;
+  --md-filled-button-hover-state-layer-opacity: var(--glass-sheen-opacity);
+  --md-filled-button-pressed-state-layer-opacity: 0;
   --md-filled-button-container-shape: var(--glass-control-radius);
   --md-filled-button-container-color: var(--reservoir);
   --md-filled-button-label-text-color: var(--porcelain);
@@ -145,6 +148,8 @@ md-filled-button::after {
 }
 md-filled-tonal-button {
   --md-filled-tonal-button-container-height: 52px;
+  --md-filled-tonal-button-hover-state-layer-opacity: var(--glass-sheen-opacity);
+  --md-filled-tonal-button-pressed-state-layer-opacity: 0;
   --md-filled-tonal-button-container-shape: var(--glass-control-radius);
   --md-filled-tonal-button-container-color: transparent;
   --md-filled-tonal-button-label-text-color: var(--reservoir);
@@ -156,14 +161,17 @@ md-filled-tonal-button {
 }
 md-outlined-button {
   --md-outlined-button-container-height: 52px;
+  --md-outlined-button-hover-state-layer-opacity: var(--glass-sheen-opacity);
+  --md-outlined-button-pressed-state-layer-opacity: 0;
   --md-outlined-button-container-shape: var(--glass-control-radius);
   --md-outlined-button-label-text-color: var(--reservoir);
   --md-outlined-button-outline-color: transparent;
   --md-outlined-button-label-text-size: 18px;
   --md-outlined-button-label-text-line-height: 27px;
 }
-md-text-button { --md-text-button-container-height: 52px; --md-text-button-label-text-color: var(--reservoir); }
-md-icon-button { --md-icon-button-state-layer-size: 52px; min-width: 52px; min-height: 52px; }
+md-text-button { --md-text-button-container-height: 52px; --md-text-button-label-text-color: var(--reservoir); --md-text-button-hover-state-layer-opacity: var(--glass-sheen-opacity); --md-text-button-pressed-state-layer-opacity: 0; }
+md-icon-button { --md-icon-button-state-layer-size: 52px; --md-icon-button-hover-state-layer-opacity: var(--glass-sheen-opacity); --md-icon-button-pressed-state-layer-opacity: 0; min-width: 52px; min-height: 52px; }
+md-ripple { --md-ripple-hover-opacity: var(--glass-sheen-opacity); --md-ripple-pressed-opacity: 0; }
 md-assist-chip { --md-assist-chip-container-shape: 999px; --md-assist-chip-label-text-color: var(--reservoir); }
 
 .icon-glyph {
@@ -321,7 +329,7 @@ mud-buddy-app.has-browser-report .upload-options[open] > summary { margin-bottom
 .local-proof p { margin: 0; color: var(--reservoir); font-size: 18px; font-weight: 650; }
 .upload-card md-linear-progress:not([hidden]) { display: block; margin-top: var(--space-md); }
 .upload-card md-linear-progress[hidden] { display: none; }
-.upload-status { min-height: 24px; margin: var(--space-sm) var(--space-xs) 0; color: var(--reservoir); font-size: 14px; font-weight: 750; }
+.upload-status { min-height: 27px; margin: var(--space-sm) var(--space-xs) 0; color: var(--reservoir); font-size: 18px; font-weight: 750; }
 .upload-status:empty { min-height: 0; margin: 0; }
 .upload-status.is-error { color: var(--ink); border-inline-start: 3px solid var(--danger); padding-inline-start: var(--space-sm); }
 
@@ -587,6 +595,7 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
     --glass-bar-shadow: none;
     --glass-effects: none;
   }
+  .browser-report:focus-visible .browser-report-head { outline-color: var(--reservoir); }
 }
 
 @media print {
@@ -646,5 +655,6 @@ md-dialog { max-width: min(560px, calc(100vw - 32px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root { --glass-sheen-opacity: 0; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

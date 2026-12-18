@@ -333,7 +333,16 @@ async function checkMissingBenchmarks(page, url) {
     if (omit.length === 2) await expect(report.getByTestId('answer-normal')).toContainText('too little information for a comparison');
     else await expect(report.getByTestId('answer-normal')).toContainText('For bills with a household average');
   }
-  console.log('browser-upload-personas: file-only peer band omitted with neither or just one benchmark column');
+  const averageIndex = rows[0].indexOf('Average Households GPD');
+  const zeroAverage = rows.map((row, index) => row.map((value, column) =>
+    index > 0 && column === averageIndex ? '0' : value).join(',')).join('\n');
+  await page.goto(url);
+  await page.locator('#csvInput').setInputFiles({ name: 'synthetic-zero-benchmark.csv', mimeType: 'text/csv', buffer: Buffer.from(zeroAverage) });
+  const report = page.getByTestId('browser-report');
+  await expect(report.getByTestId('answer-normal')).toContainText('too little usable information');
+  await expect(report.getByTestId('peer-band')).toHaveCount(0);
+  assert.doesNotMatch(await report.evaluate((node) => node.textContent), /NaN|Infinity|above the file benchmark/i);
+  console.log('browser-upload-personas: file-only peer band omitted with neither or just one benchmark column, or an unusable zero benchmark');
 }
 
 async function checkPersona(page, url, { name, periods, skipped = 0, roundTwo = false }) {

@@ -206,7 +206,8 @@ households (top 20%) to average households. Directly label the user's marker
 occupancy, and outdoor use vary, so the band provides context. The existing
 `peerComparison` sentence averages the per-bill ratios wherever the average
 is available. Retain that wording and distinguish it from the band of
-averages. Use only the file's references, with no outside benchmarks,
+averages. If the file makes that ratio nonfinite, show that there is too
+little usable comparison information and omit the ratio-based clue. Use only the file's references, with no outside benchmarks,
 neighbor rankings, or performance grades.
 
 ### Pictogram rows
@@ -495,7 +496,8 @@ Use a solid ivory surface when neither backdrop-filter spelling is
 supported (`@supports not`). For `prefers-reduced-transparency: reduce`,
 use a flat paper backdrop, opaque porcelain cards, solid bar tints, and no
 backdrop filtering or glass shadows. For `prefers-reduced-motion: reduce`,
-disable sheen transitions and animations. The backdrop stays stationary
+disable sheen (`--glass-sheen-opacity: 0`), transitions and animations. The
+normal hover sheen is 6% opacity with no expanding press ripple. The backdrop stays stationary
 in all modes.
 
 ### Print and grayscale

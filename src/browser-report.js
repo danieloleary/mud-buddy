@@ -89,6 +89,14 @@ function renderPictogram(gpd, { unit, count, group, fills }) {
   ]);
 }
 
+function hasInvalidPeerRatio(analysis) {
+  return /\b(?:NaN|Infinity)\b/.test(analysis.peerComparison);
+}
+
+function displayInsights(analysis) {
+  return hasInvalidPeerRatio(analysis) ? analysis.insights.filter((insight) => insight.icon !== 'groups') : analysis.insights;
+}
+
 function renderAnswers(analysis) {
   const { baselineGpd, peakPeriod, baselineChange } = analysis;
   const [normalIcons, peakIcons] = dailyPictograms([baselineGpd, peakPeriod.gpd]);
@@ -102,7 +110,7 @@ function renderAnswers(analysis) {
       el('h3', { text: 'Use your estimated normal day to compare bills.' }),
       answerNumber(number(baselineGpd), 'kpi-baseline'),
       renderPictogram(baselineGpd, normalIcons),
-      el('p', { text: analysis.peerComparison })
+      el('p', { text: hasInvalidPeerRatio(analysis) ? 'The file has too little usable information for a comparison with the household average.' : analysis.peerComparison })
     ]),
     el('section', { class: 'answer-card', 'data-testid': 'answer-peak' }, [
       el('p', { class: 'answer-question', text: 'When do I peak?' }),
@@ -400,7 +408,7 @@ function renderNextChecks(analysis) {
       ? 'Compare the later bills with changes in your routines before checking fixtures.'
       : 'Check what changed around your highest bill and use the steps below to plan your next check.';
   return el('section', { class: 'next-checks-card', 'data-testid': 'browser-summary' }, [
-    el('h3', { text: analysis.insights[0].title }),
+    el('h3', { text: displayInsights(analysis)[0].title }),
     el('p', { class: 'data-story', text: story }),
     el('p', { class: 'check-intro', text: 'Work through the checks that fit your home before your next bill.' }),
     list,
@@ -475,7 +483,7 @@ function renderShareCard(analysis) {
 }
 
 function renderInsightList(analysis) {
-  const supportingInsights = analysis.insights.slice(1);
+  const supportingInsights = displayInsights(analysis).slice(1);
   if (!supportingInsights.length) return null;
   const list = el('div', { class: 'insight-list' });
   for (const insight of supportingInsights) {
